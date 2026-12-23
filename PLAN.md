@@ -43,6 +43,7 @@ MultiSesion-Net/
 └─ src-tauri/src/
    ├─ main.rs             arranque, bandeja, atajos
    ├─ commands.rs         funciones que llama la interfaz
+   ├─ motor.rs            une las piezas y vigila las sesiones abiertas
    ├─ store.rs            lectura y escritura de sessions.json
    ├─ browsers.rs         detección de Chrome y Edge
    ├─ launcher.rs         abrir, enfocar y saber qué está abierto
@@ -51,10 +52,11 @@ MultiSesion-Net/
 %LOCALAPPDATA%\MultiSesionNet\
 ├─ sessions.json          lista de sesiones y ajustes
 ├─ sessions\<id>\         datos de cada sesión guardada
-└─ temp\<id>\             datos de cada sesión temporal
+├─ temp\<id>\             datos de cada sesión temporal
+└─ papelera\              borrados en curso
 ```
 
-**Datos de una sesión:** `id`, `nombre`, `color`, `navegador`, `url_inicial`, `temporal`, `orden`, `creada`, `ultimo_uso`.
+**Datos de una sesión:** `id`, `nombre`, `color`, `navegador`, `url_inicial`, `temporal`, `creada`, `ultimo_uso`. El orden es el de la lista.
 
 > **Importante:** esta carpeta está en Google Drive. Los datos de las sesiones contienen cookies con acceso a tus cuentas, así que nunca deben guardarse aquí. La compilación de Rust también debe quedar fuera, porque genera miles de archivos.
 
@@ -128,6 +130,18 @@ Toda la lógica, sin interfaz definitiva.
 
 **Cierre:** crear, abrir, detectar, enfocar y borrar funcionan mediante comandos, con pruebas automáticas.
 
+#### Resultados (23-12-2026)
+
+Fase completada: 15 pruebas unitarias y 2 ciclos completos con Chrome y Edge reales.
+
+- **Pruebas rápidas** (desde `src-tauri`): `cargo test`
+- **Pruebas que abren ventanas:** `cargo test -- --ignored`
+- `motor.rs` une las piezas y avisa a la interfaz con el evento `sesion-cerrada`.
+- El borrado mueve primero la carpeta a `papelera\`, para no dejar una sesión borrada a medias.
+- El navegador de una sesión con datos no se puede cambiar sin vaciarla antes.
+- Se adelantó de 4.4 el bloqueo de una segunda copia de la app, porque dos copias se sobrescribirían la lista.
+- **Por comprobar en la Fase 3:** que al hacer clic la ventana pase delante de las demás. Está probado que se restaura y no se duplica.
+
 ### Fase 3. Interfaz (primera versión útil)
 
 | # | Tarea | Detalle | Hecho cuando |
@@ -148,7 +162,7 @@ Toda la lógica, sin interfaz definitiva.
 | 4.1 | Sesión temporal | Botón que abre al instante una sesión nueva en `temp\<id>`. Cada una está aislada también de las demás temporales, a diferencia de las ventanas de incógnito, que comparten datos entre sí. | Dos temporales no comparten cuentas. |
 | 4.2 | Limpieza automática | Borrar la carpeta al cerrar la última ventana. Al arrancar la app, borrar las que quedaron huérfanas por un corte o cierre forzado. | `temp\` queda vacía tras cerrar y tras simular un fallo. |
 | 4.3 | Convertir en permanente | Marcar una temporal como "guardar" y mover su carpeta a `sessions\` al cerrarse. | Conserva la cuenta iniciada. |
-| 4.4 | Bandeja del sistema | Icono con las sesiones recientes y "Nueva temporal". Cerrar el panel lo oculta. Solo una copia de la app a la vez. | Se abre una sesión sin mostrar el panel. |
+| 4.4 | Bandeja del sistema | Icono con las sesiones recientes y "Nueva temporal". Cerrar el panel lo oculta. (El bloqueo de una segunda copia ya se hizo en la Fase 2.) | Se abre una sesión sin mostrar el panel. |
 | 4.5 | Atajos globales | Uno para mostrar el panel y otro para una temporal. Configurables, con aviso si ya están ocupados. | Funcionan desde cualquier programa. |
 | 4.6 | Iniciar con Windows | Opción desactivada por defecto. | Se activa y desactiva desde ajustes. |
 
