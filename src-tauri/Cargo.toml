@@ -1,0 +1,12 @@
+[package]
+name = "multisesion-net"
+version = "0.1.0"
+description = "Panel para abrir sesiones de navegador aisladas"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
