@@ -1,6 +1,6 @@
 //! Une el almacen, el lanzador y el borrado, y sabe que sesiones estan abiertas.
 
-use crate::cleanup;
+use crate::cleanup::{self, Tamano};
 use crate::error::{falla, Falla};
 use crate::launcher::{self, Procesos, Vigilado};
 use crate::store::{Almacen, DatosSesion, Sesion};
@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 /// Tiempo durante el que una sesion recien abierta puede no tener ventana todavia.
 const ARRANQUE: Duration = Duration::from_secs(15);
 const INTENTOS_RECOGER: u32 = 60;
-const ESPERA_BORRADO: Duration = Duration::from_secs(5);
+/// Con el equipo muy cargado, Windows puede retener los archivos varios segundos tras cerrar.
+const ESPERA_BORRADO: Duration = Duration::from_secs(15);
 const ESPERA_CIERRE: Duration = Duration::from_secs(20);
 
 /// Marca de que la ventana se cerro encogida en el mosaico.
@@ -288,6 +289,28 @@ impl Motor {
         let _op = tomar(&self.operacion);
         self.borrar_datos(&self.sesion(id)?)?;
         tomar(&self.almacen).quitar(id)
+    }
+
+    /// Libera espacio sin cerrar las cuentas.
+    pub fn limpiar_cache(self: &Arc<Self>, id: &str) -> Result<(), Falla> {
+        self.esperar_apagado(id);
+        let _op = tomar(&self.operacion);
+        let sesion = self.sesion(id)?;
+        if self.pid(&sesion)?.is_some() {
+            return Err(falla("abierta", &sesion.nombre));
+        }
+        cleanup::limpiar_cache(&self.base, self.grupo(&sesion), id, ESPERA_BORRADO)
+    }
+
+    pub fn medir(&self) -> HashMap<String, Tamano> {
+        let sesiones = tomar(&self.almacen).sesiones().to_vec();
+        sesiones
+            .into_iter()
+            .map(|s| {
+                let tamano = cleanup::medir(&self.base, self.grupo(&s), &s.id);
+                (s.id, tamano)
+            })
+            .collect()
     }
 
     /// Tras cerrar su ultima ventana, el navegador puede tardar unos segundos en terminar.

@@ -39,7 +39,10 @@ El proyecto cumple la meta cuando:
 ```
 MultiSesion-Net/
 ├─ PLAN.md
+├─ README.md, README.en.md
+├─ pruebas/               pruebas en la app real
 ├─ ui/                    index.html, styles.css, app.js, idiomas.js
+├─ src-tauri/instalador.nsh  pregunta por las sesiones al desinstalar
 └─ src-tauri/src/
    ├─ main.rs             arranque y eventos de la ventana
    ├─ commands.rs         funciones que llama la interfaz
@@ -226,7 +229,7 @@ Todas las tareas están hechas y probadas en la app real con `node pruebas/tempo
 - **Bandeja:** cerrar el panel lo oculta; se sale con «Salir» en el icono. La interfaz decide las opciones del menú, así que los textos siguen solo en `idiomas.js`.
 - **Atajos:** `Ctrl+Alt+M` (panel) y `Ctrl+Alt+T` (temporal). Exigen dos modificadores para no pisar atajos corrientes.
 - **Ajustes:** se guardan en `ajustes.json`, incluido el idioma.
-- **Inicio con Windows:** apunta a la ubicación actual del programa. Si se mueve, hay que desactivarlo y volver a activarlo; revisarlo al hacer el instalador (5.5).
+- **Inicio con Windows:** apunta a la ubicación actual del programa. Si se mueve, se corrige al abrir la app (Fase 5).
 
 ### Fase 5. Calidad y distribución
 
@@ -240,6 +243,22 @@ Todas las tareas están hechas y probadas en la app real con `node pruebas/tempo
 | 5.6 | README | Uso, límites y ubicación de los datos. | Otra persona puede usarla sin ayuda. |
 
 **Cierre:** versión 1.0 instalable.
+
+#### Resultados (24-12-2026)
+
+| # | Resultado |
+|---|---|
+| 5.1 | `node pruebas/calidad.mjs` comprueba cookies, localStorage e IndexedDB en Brave, Chrome y Edge, y que ninguno inicia sesión solo. |
+| 5.2 | Probados: navegador desinstalado, cierre forzado, disco sin espacio (simulado impidiendo escribir) y nombres con tildes y emojis. El navegador actualizándose no se probó de verdad; si no se puede abrir, se muestra un error y no se pierde nada. |
+| 5.3 | Medido con la versión de desarrollo: ventana en 0,6 s, contenido en 0,7 s y 0,5-0,9 % de un núcleo en reposo con 6 sesiones abiertas. |
+| 5.4 | La lista muestra el tamaño y el menú «Limpiar caché» lo reduce sin cerrar cuentas. |
+| 5.5 | Instalador de 2 MB sin permisos de administrador, en el idioma del sistema. Al desinstalar pregunta por las sesiones y, si alguna está en uso, no borra nada. Se prueba con `pruebas/instalador.ps1`. |
+| 5.6 | `README.md` y `README.en.md`. |
+
+- **Cierre forzado:** Chrome y Brave guardan las cookies en disco cada unos 30 s. Una cuenta iniciada justo antes de un corte puede perderse, igual que en el navegador normal.
+- **Inicio con Windows:** al abrirse, la app corrige la ruta si el programa se movió.
+- **Borrado con el equipo muy cargado:** una vez Windows retuvo los archivos más de 5 s tras cerrar y el borrado falló sin perder nada. No se encontró qué los retenía; ahora se espera hasta 15 s.
+- **Firma digital:** pendiente. Sin ella, Windows puede mostrar un aviso al instalar.
 
 ### Fase 6. Mejoras opcionales
 

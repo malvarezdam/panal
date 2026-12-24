@@ -50,6 +50,11 @@ impl Navegador {
 
     /// Busca primero en el registro y despues en las rutas habituales.
     pub fn ruta(self) -> Option<PathBuf> {
+        // Solo en desarrollo, para probar que pasa si se desinstala un navegador.
+        #[cfg(debug_assertions)]
+        if std::env::var("MULTISESION_SIN").is_ok_and(|n| n == self.ejecutable()) {
+            return None;
+        }
         let clave = format!(
             r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{}",
             self.ejecutable()

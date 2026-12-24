@@ -13,6 +13,7 @@ let elegida = null; // sesion sobre la que actua el menu
 let conMosaico = false;
 let ampliada = null; // id de la sesion que ocupa todo el mosaico
 let editando = null; // sesion del formulario; null si es nueva
+let tamanos = {}; // bytes de cada sesion: { total, cache }
 let ajustes = {}; // ver src-tauri/src/ajustes.rs
 
 /* ---------- Lista ---------- */
@@ -24,7 +25,24 @@ async function recargar() {
   const iguales = JSON.stringify(nuevas) === JSON.stringify(sesiones);
   sesiones = nuevas;
   if (!iguales || !$('lista').children.length) pintar();
+  if (!iguales) medir();
 }
+
+/** Actualiza los tamanos sin redibujar la lista. */
+async function medir() {
+  try {
+    tamanos = await invoke('medir_sesiones');
+  } catch {
+    return; // Es un dato secundario: la lista funciona igual sin el.
+  }
+  for (const f of $('lista').children) f.querySelector('.tamano').textContent = textoTamano(f.dataset.id);
+}
+
+function enBytes(n) {
+  const [valor, unidad] = n >= 1e9 ? [n / 1e9, 'GB'] : [Math.max(1, n / 1e6), 'MB'];
+  return `${valor.toLocaleString(idioma, { maximumFractionDigits: unidad === 'GB' ? 1 : 0 })} ${unidad}`;
+}
+const textoTamano = (id) => (tamanos[id]?.total ? ` · ${enBytes(tamanos[id].total)}` : '');
 
 const sinTildes = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -52,17 +70,21 @@ function nodo(etiqueta, clase, texto) {
   return n;
 }
 
+/** Un emoji puede estar formado por varios caracteres. */
+const inicial = (nombre) => [...new Intl.Segmenter().segment(nombre)][0].segment.toUpperCase();
+
 function crearFila(s) {
   const li = nodo('li', 'fila');
   li.dataset.id = s.id;
 
   const abrir = nodo('button', 'abrir');
-  const ficha = nodo('span', 'ficha', [...s.nombre][0].toUpperCase());
+  const ficha = nodo('span', 'ficha', inicial(s.nombre));
   ficha.style.setProperty('--color', s.color);
   ficha.ariaHidden = 'true';
   const textos = nodo('span', 'textos');
   const detalle = nodo('span', 'detalle', NAVEGADORES[s.navegador]);
   if (s.temporal) detalle.append(' · ', t('temporal'));
+  detalle.append(nodo('span', 'tamano', textoTamano(s.id)));
   if (s.abierta) detalle.append(' · ', nodo('span', 'abierta', t('abierta')));
   const nombre = nodo('span', 'nombre', s.nombre);
   nombre.title = s.nombre;
@@ -195,7 +217,8 @@ async function desdeFuera({ payload }) {
 /* ---------- Acciones ---------- */
 
 let reloj;
-function avisar(mensaje) {
+function avisar(mensaje, bien = false) {
+  $('aviso').classList.toggle('bien', bien);
   $('aviso').textContent = mensaje;
   $('aviso').hidden = false;
   clearTimeout(reloj);
@@ -253,6 +276,12 @@ const ACCIONES = {
   conservar: (s) => abrirFormulario(s),
   editar: (s) => abrirFormulario(s),
   duplicar: (s) => hacer(() => invoke('duplicar_sesion', { id: s.id, sufijo: t('copia') })),
+  cache: async (s) => {
+    const antes = tamanos[s.id]?.cache ?? 0;
+    const hecho = await hacer(() => invoke('limpiar_cache', { id: s.id }).then(() => true));
+    await medir();
+    if (hecho) avisar(t('cache_limpia', enBytes(antes)), true);
+  },
   vaciar: (s) => borrar(s, 'vaciar'),
   eliminar: (s) => borrar(s, 'eliminar'),
 };
@@ -274,9 +303,12 @@ function abrirMenu(s, r) {
   elegida = s;
   // Una temporal se borra sola al cerrarla: solo se puede guardar, o eliminar si quedo a medias.
   const ocultas = s.temporal
-    ? ['editar', 'duplicar', 'vaciar', ...(s.abierta ? ['eliminar'] : [])]
+    ? ['editar', 'duplicar', 'cache', 'vaciar', ...(s.abierta ? ['eliminar'] : [])]
     : ['conservar'];
   if (!s.abierta) ocultas.push('cerrar');
+  const cache = tamanos[s.id]?.cache;
+  if (!cache) ocultas.push('cache');
+  menu.querySelector('[data-accion="cache"]').textContent = t('menu_cache', enBytes(cache ?? 0));
   for (const b of menu.querySelectorAll('[data-accion]')) b.hidden = ocultas.includes(b.dataset.accion);
   menu.querySelector('hr:last-of-type').hidden = s.temporal && s.abierta;
   menu.showPopover();
@@ -533,7 +565,7 @@ $('idioma').onchange = () => {
   await listen('bandeja', desdeFuera);
   // Con el panel oculto las sesiones salen del mosaico; al mostrarlo vuelven.
   await listen('panel-visible', repartir);
-  await listen('sesion-cerrada', () => recargar());
+  await listen('sesion-cerrada', () => recargar().then(medir));
   await listen('sesiones-cambiaron', () => recargar());
   // El boton de maximizar del propio navegador amplia su casilla, o la devuelve al mosaico.
   await listen('sesion-maximizada', (e) => ampliar(ampliada === e.payload ? null : e.payload));

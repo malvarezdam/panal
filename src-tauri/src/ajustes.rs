@@ -144,6 +144,15 @@ pub fn inicia_con_windows() -> bool {
         .is_ok()
 }
 
+/// Si el programa se movio de carpeta, Windows debe arrancar el de ahora.
+pub fn corregir_inicio() {
+    if inicia_con_windows() {
+        if let Err(e) = iniciar_con_windows(true) {
+            eprintln!("No se pudo corregir el inicio con Windows: {e:?}");
+        }
+    }
+}
+
 pub fn iniciar_con_windows(activo: bool) -> Result<(), Falla> {
     let cambiar = || {
         let (clave, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(INICIO)?;
@@ -190,6 +199,13 @@ mod pruebas {
         let otra = Preferencias::cargar(dir.path(), |_| {});
         assert_eq!(otra.leer(), buenos, "persiste, incluido el atajo quitado");
         assert_eq!(otra.activar_atajos(), ["Ctrl+Alt+Shift+F6"], "ocupado");
+
+        // Si no se puede escribir, por ejemplo con el disco lleno, no cambia nada.
+        fs::create_dir(dir.path().join("ajustes.json.tmp")).unwrap();
+        let sin_atajos = con(None, None);
+        assert_eq!(p.guardar(sin_atajos).unwrap_err().codigo, "ajustes_guardar");
+        assert_eq!(p.leer(), buenos);
+        assert_eq!(otra.activar_atajos().len(), 1, "el atajo sigue activo");
 
         fs::write(dir.path().join("ajustes.json"), "{ mal").unwrap();
         let danado = Preferencias::cargar(dir.path(), |_| {});

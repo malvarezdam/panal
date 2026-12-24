@@ -3,10 +3,12 @@
 use crate::ajustes::{self, Ajustes, Preferencias};
 use crate::bandeja::{self, Opcion};
 use crate::browsers::{self, Instalado};
+use crate::cleanup::Tamano;
 use crate::error::Falla;
 use crate::mosaico::{Casilla, Mosaico};
 use crate::motor::{Apertura, Motor, Vista};
 use crate::store::{DatosSesion, Sesion};
+use std::collections::HashMap;
 use std::sync::Arc;
 use tauri::{AppHandle, State, WebviewWindow};
 
@@ -92,6 +94,16 @@ pub fn abrir_sesion(motor: Estado, id: &str, nueva_ventana: bool) -> Result<Aper
 #[tauri::command(async)]
 pub fn vaciar_sesion(motor: Estado, id: &str) -> Result<(), Falla> {
     motor.vaciar(id)
+}
+
+#[tauri::command(async)]
+pub fn limpiar_cache(motor: Estado, id: &str) -> Result<(), Falla> {
+    motor.limpiar_cache(id)
+}
+
+#[tauri::command(async)]
+pub fn medir_sesiones(motor: Estado) -> HashMap<String, Tamano> {
+    motor.medir()
 }
 
 #[tauri::command(async)]

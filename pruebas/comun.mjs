@@ -132,17 +132,23 @@ export async function captura(nombre) {
 export const nombres = () => js(`[...document.querySelectorAll('.nombre')].map((e) => e.textContent).join('|')`);
 export const accion = async (i, cual) => { await clic(`.fila:nth-child(${i}) .mas`); await clic(`#menu [data-accion="${cual}"]`); };
 
+/** Se conecta a la interfaz de la copia de la app que este en marcha. */
+export async function conectar() {
+  ws = undefined;
+  for (let i = 0; i < 60 && !ws; i++) {
+    await espera(200);
+    try {
+      const t = (await (await fetch('http://127.0.0.1:9377/json')).json()).find((x) => x.type === 'page');
+      if (t) { const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (w.onopen = r)); ws = w; }
+    } catch {}
+  }
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); pendientes.get(d.id)?.(d); pendientes.delete(d.id); };
+}
+
 /** Ejecuta la prueba y limpia siempre: cierra lo que abrio y borra sus datos. */
 export async function probar(cuerpo) {
   try {
-    for (let i = 0; i < 60 && !ws; i++) {
-      await espera(200);
-      try {
-        const t = (await (await fetch('http://127.0.0.1:9377/json')).json()).find((x) => x.type === 'page');
-        if (t) { const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (w.onopen = r)); ws = w; }
-      } catch {}
-    }
-    ws.onmessage = (m) => { const d = JSON.parse(m.data); pendientes.get(d.id)?.(d); pendientes.delete(d.id); };
+    await conectar();
     await hasta('La app carga', `typeof recargar === 'function' && document.getElementById('ver-mosaico')?.textContent !== ''`);
     // Al arrancar, el motor web descarta las teclas simuladas hasta terminar el primer dibujo.
     await js(`document.addEventListener('keydown', () => (window.recibeTeclas = true), { once: true }), 0`);

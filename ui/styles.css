@@ -98,6 +98,8 @@ main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
   border-radius: 8px;
 }
 
+#aviso.bien { border-color: var(--activo); }
+
 footer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--borde); }
 #ver-mosaico { flex: 1; min-width: 0; padding-inline: 6px; }
 #ver-ajustes { padding: 7px 10px; line-height: 1; }

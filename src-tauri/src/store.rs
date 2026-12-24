@@ -347,6 +347,25 @@ mod pruebas {
     }
 
     #[test]
+    fn si_no_se_puede_escribir_no_se_pierde_nada() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = Almacen::cargar(dir.path()).unwrap();
+        let uno = a.crear(datos("Uno"), false).unwrap();
+        let antes = fs::read(dir.path().join("sessions.json")).unwrap();
+        // Impide crear el archivo provisional, como haria un disco lleno.
+        fs::create_dir(dir.path().join("sessions.json.tmp")).unwrap();
+        for e in [
+            a.crear(datos("Dos"), false).unwrap_err(),
+            a.editar(&uno.id, datos("Otro")).unwrap_err(),
+            a.quitar(&uno.id).unwrap_err(),
+        ] {
+            assert_eq!(e.codigo, "lista_guardar");
+        }
+        assert_eq!(a.sesiones(), [uno]);
+        assert_eq!(fs::read(dir.path().join("sessions.json")).unwrap(), antes);
+    }
+
+    #[test]
     fn rechaza_datos_invalidos() {
         let dir = tempfile::tempdir().unwrap();
         let mut a = Almacen::cargar(dir.path()).unwrap();

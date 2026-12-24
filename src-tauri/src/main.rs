@@ -75,6 +75,7 @@ fn main() {
                 mostrar_error(&e);
                 std::process::exit(1)
             });
+            ajustes::corregir_inicio();
             let mango = app.handle().clone();
             app.manage(Preferencias::cargar(&base, move |atajo| {
                 if atajo == ATAJO_PANEL {
@@ -139,6 +140,8 @@ fn main() {
             commands::editar_sesion,
             commands::abrir_sesion,
             commands::vaciar_sesion,
+            commands::limpiar_cache,
+            commands::medir_sesiones,
             commands::eliminar_sesion,
             commands::cerrar_sesion,
             commands::colocar_mosaico,

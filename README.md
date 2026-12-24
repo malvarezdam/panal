@@ -1,0 +1,80 @@
+# MultiSesion-Net
+
+*[English](README.en.md)*
+
+App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una ventana real de Brave, Chrome o Edge con sus propias cuentas, cookies, historial y extensiones, como si fuera otro navegador.
+
+## Instalar
+
+1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
+2. Ejecuta `MultiSesion-Net_1.0.0_x64-setup.exe`. No pide permisos de administrador.
+3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
+
+## Usar
+
+| Quiero… | Cómo |
+|---|---|
+| Crear una sesión | **Nueva** o `Ctrl+N`: elige nombre, color, navegador y página inicial |
+| Abrirla | Haz clic en ella. Si ya estaba abierta, su ventana pasa al frente |
+| Usar una cuenta sin dejar rastro en la lista | **Temporal** o `Ctrl+Mayús+N`: se borra todo al cerrarla |
+| Quedarme con una temporal | Menú **⋯** > **Conservar sesión…** |
+| Ver todas a la vez | **Ver en mosaico** |
+| Liberar espacio | Menú **⋯** > **Limpiar caché**. No cierra tus cuentas |
+| Empezar de cero | Menú **⋯** > **Vaciar datos…** |
+| Mostrar el panel desde otro programa | `Ctrl+Alt+M` |
+| Abrir una temporal desde otro programa | `Ctrl+Alt+T` |
+
+Cerrar el panel lo deja como icono junto al reloj. Para salir, haz clic derecho en el icono y elige **Salir**; los navegadores siguen abiertos.
+
+En **⚙** se cambian los atajos, el navegador de las temporales y el inicio con Windows.
+
+**¿Qué navegador elijo?** Brave es el que menos memoria usa con muchas sesiones, pero cada sesión nueva descarga unos 37 MB. Chrome descarga unos 7 MB y usa más memoria.
+
+## Límites
+
+- **No da anonimato.** Todas las sesiones usan la misma conexión y el mismo equipo, y una página puede relacionarlas.
+- **No protege de quien use tu usuario de Windows:** podrá abrir tus sesiones.
+- Borrar una sesión elimina sus archivos, pero no es un borrado forense del disco.
+- Si el equipo se apaga de golpe, puede perderse lo último que hiciste, como una cuenta en la que entraste hace menos de un minuto.
+- Cada sesión abierta gasta memoria como un navegador aparte: unos 500-750 MB con dos páginas.
+
+## Tus datos
+
+Están en `%LOCALAPPDATA%\MultiSesionNet`:
+
+- `sessions.json`: la lista de sesiones.
+- `ajustes.json`: tus preferencias.
+- `sessions\`: los datos de cada sesión.
+- `temp\`: las temporales abiertas.
+
+**No compartas esa carpeta ni la guardes en la nube:** contiene el acceso a tus cuentas.
+
+Al desinstalar, se pregunta si quieres borrar las sesiones. Si eliges que no, seguirán ahí al volver a instalar.
+
+## Si algo falla
+
+- **«No se encontró Google Chrome»:** se desinstaló el navegador de esa sesión. Sus datos siguen guardados; vuelve a instalarlo para usarla.
+- **«Hay archivos de la sesión en uso»:** cierra todas sus ventanas, espera unos segundos y repite.
+- **«Otro programa ya usa Ctrl+Alt+M»:** elige otro atajo en **⚙**.
+
+## Desarrollo
+
+Requiere Rust y `cargo install tauri-cli`. Las pruebas usan Node 22 o posterior.
+
+```powershell
+cargo tauri dev                                      # abrir en desarrollo
+cargo tauri build                                    # crear el instalador
+cargo test --manifest-path src-tauri/Cargo.toml      # pruebas internas
+```
+
+Las pruebas de `pruebas/` manejan la app real. Compila antes con `cargo tauri build --debug --no-bundle` y ejecútalas de una en una, con la app cerrada y sin tocar el teclado.
+
+| Prueba | Comprueba |
+|---|---|
+| `node pruebas/interfaz.mjs` | Lista, formularios y teclado |
+| `node pruebas/mosaico.mjs` | Mosaico |
+| `node pruebas/temporales.mjs` | Temporales, bandeja, atajos y ajustes |
+| `node pruebas/calidad.mjs` | Aislamiento, caché, fallos y rendimiento |
+| `powershell -File pruebas/instalador.ps1` | Instalar y desinstalar |
+
+El diseño y las decisiones están en [PLAN.md](PLAN.md).
