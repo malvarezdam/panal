@@ -70,7 +70,7 @@ async function clic(selector, button = 'left') {
   for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...p, button, clickCount: 1 });
   await espera(120);
 }
-const CODIGOS = { Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
+const CODIGOS = { Enter: 13, Shift: 16, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
 async function tecla(key, modifiers = 0) {
   const base = { key, modifiers, windowsVirtualKeyCode: CODIGOS[key] ?? key.toUpperCase().charCodeAt(0) };
   const texto = key === 'Enter' ? '\r' : key.length === 1 && !modifiers ? key : undefined;
@@ -98,6 +98,9 @@ try {
   ws.onmessage = (m) => { const d = JSON.parse(m.data); pendientes.get(d.id)?.(d); pendientes.delete(d.id); };
   await hasta('Lista vacia explicada', `document.getElementById('vacio')?.hidden === false`);
   await captura('vacia');
+  // Al arrancar, el motor web descarta las teclas simuladas hasta terminar el primer dibujo.
+  await js(`document.addEventListener('keydown', () => (window.recibeTeclas = true), { once: true }), 0`);
+  for (let i = 0; i < 50 && !(await js('window.recibeTeclas === true')); i++) await tecla('Shift');
 
   // Crear con teclado
   await tecla('n', 2);
