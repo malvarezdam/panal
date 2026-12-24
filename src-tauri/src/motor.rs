@@ -33,6 +33,8 @@ pub struct Vista {
     #[serde(flatten)]
     pub sesion: Sesion,
     pub abierta: bool,
+    /// Tiene carpeta de datos, asi que no puede cambiar de navegador.
+    pub con_datos: bool,
 }
 
 pub struct Motor {
@@ -97,12 +99,18 @@ impl Motor {
             .map(|s| Vista {
                 sesion: s.clone(),
                 abierta: abiertas.contains_key(&s.id),
+                con_datos: self.carpeta(s).exists(),
             })
             .collect()
     }
 
     pub fn crear(&self, datos: DatosSesion) -> Result<Sesion, String> {
         tomar(&self.almacen).crear(datos, false)
+    }
+
+    /// Crea otra sesion con la misma configuracion y sin ningun dato.
+    pub fn duplicar(&self, id: &str) -> Result<Sesion, String> {
+        tomar(&self.almacen).duplicar(id)
     }
 
     pub fn editar(&self, id: &str, datos: DatosSesion) -> Result<Sesion, String> {
@@ -133,12 +141,7 @@ impl Motor {
         }
         std::fs::create_dir_all(&carpeta)
             .map_err(|e| format!("No se pudo crear la carpeta de la sesión: {e}"))?;
-        let nuevo = launcher::abrir(
-            sesion.navegador,
-            &carpeta,
-            sesion.url_inicial.as_deref(),
-            nueva_ventana,
-        )?;
+        let nuevo = launcher::abrir(&sesion, &carpeta, nueva_ventana)?;
         // Si ya habia un proceso, el nuevo solo le pasa el encargo y termina.
         if pid.is_none() {
             self.registrar(&sesion, nuevo);

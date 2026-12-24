@@ -103,6 +103,29 @@ impl Almacen {
         Ok(sesion)
     }
 
+    /// Copia la configuracion en una sesion nueva, situada justo debajo.
+    pub fn duplicar(&mut self, id: &str) -> Result<Sesion, String> {
+        const SUFIJO: &str = " (copia)";
+        let original = self.buscar(id)?;
+        let base: String = original.nombre.chars().take(60 - SUFIJO.len()).collect();
+        let copia = Sesion {
+            id: uuid::Uuid::new_v4().simple().to_string(),
+            nombre: base + SUFIJO,
+            creada: ahora(),
+            ultimo_uso: None,
+            ..original.clone()
+        };
+        let nueva = copia.clone();
+        self.cambiar(|lista| {
+            let i = lista
+                .iter()
+                .position(|s| s.id == id)
+                .map_or(lista.len(), |i| i + 1);
+            lista.insert(i, nueva);
+        })?;
+        Ok(copia)
+    }
+
     pub fn editar(&mut self, id: &str, datos: DatosSesion) -> Result<Sesion, String> {
         let datos = validar(datos)?;
         self.modificar(id, |s| {
@@ -265,6 +288,24 @@ mod pruebas {
         assert_eq!(b.sesiones().len(), 1);
         assert_eq!(b.sesiones()[0].nombre, "Trabajo");
         assert!(b.sesiones()[0].ultimo_uso.is_some());
+    }
+
+    #[test]
+    fn duplica_solo_la_configuracion() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = Almacen::cargar(dir.path()).unwrap();
+        let uno = a.crear(datos(&"ñ".repeat(60)), false).unwrap();
+        a.crear(datos("Dos"), false).unwrap();
+        a.marcar_uso(&uno.id).unwrap();
+        let copia = a.duplicar(&uno.id).unwrap();
+        assert_ne!(copia.id, uno.id);
+        assert!(copia.ultimo_uso.is_none());
+        assert_eq!(copia.nombre.chars().count(), 60);
+        assert_eq!(
+            (&copia.color, &copia.url_inicial),
+            (&uno.color, &uno.url_inicial)
+        );
+        assert_eq!(a.sesiones()[1], copia);
     }
 
     #[test]

@@ -8,10 +8,60 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <header>
+    <input id="buscar" type="search" placeholder="Buscar sesión" aria-label="Buscar sesión" autocomplete="off" spellcheck="false" autofocus>
+    <button id="nueva" class="principal" title="Nueva sesión (Ctrl+N)">Nueva</button>
+  </header>
+
   <main>
-    <h1>MultiSesion-Net</h1>
-    <p>Aún no hay sesiones.</p>
+    <ul id="lista" aria-label="Sesiones"></ul>
+    <p id="vacio" hidden></p>
   </main>
-  <footer id="version"></footer>
+
+  <div id="aviso" role="alert" hidden></div>
+
+  <div id="menu" popover role="menu">
+    <button role="menuitem" data-accion="ventana">Nueva ventana</button>
+    <button role="menuitem" data-accion="editar">Editar</button>
+    <button role="menuitem" data-accion="duplicar">Duplicar configuración</button>
+    <hr>
+    <button role="menuitem" data-accion="vaciar">Vaciar datos…</button>
+    <button role="menuitem" data-accion="eliminar" class="peligro">Eliminar…</button>
+  </div>
+
+  <dialog id="formulario" aria-labelledby="titulo-formulario">
+    <form method="dialog" novalidate>
+      <h2 id="titulo-formulario"></h2>
+      <label for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" maxlength="60" autocomplete="off" placeholder="Trabajo">
+      <fieldset>
+        <legend>Color</legend>
+        <div id="colores"></div>
+      </fieldset>
+      <fieldset id="grupo-navegador">
+        <legend>Navegador</legend>
+        <div id="navegadores"></div>
+        <p id="nota-navegador" class="nota" hidden>Para cambiarlo, primero vacía los datos de la sesión.</p>
+      </fieldset>
+      <label for="url">Página inicial <span class="nota">(opcional)</span></label>
+      <input id="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="mail.google.com">
+      <p id="error-formulario" class="error" role="alert"></p>
+      <div class="botones">
+        <button type="button" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal" id="guardar"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmar" aria-labelledby="titulo-confirmar" aria-describedby="texto-confirmar">
+    <form method="dialog">
+      <h2 id="titulo-confirmar"></h2>
+      <p id="texto-confirmar"></p>
+      <div class="botones">
+        <button value="no" autofocus>Cancelar</button>
+        <button value="si" class="destructivo" id="aceptar"></button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

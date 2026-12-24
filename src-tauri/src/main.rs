@@ -65,6 +65,7 @@ fn main() {
             commands::listar_navegadores,
             commands::listar_sesiones,
             commands::crear_sesion,
+            commands::duplicar_sesion,
             commands::editar_sesion,
             commands::abrir_sesion,
             commands::vaciar_sesion,

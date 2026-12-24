@@ -155,6 +155,16 @@ Fase completada: 15 pruebas unitarias y 2 ciclos completos con Chrome y Edge rea
 
 **Cierre:** la app ya sirve para el uso diario. Conviene usarla unos días antes de seguir.
 
+#### Resultados (23-12-2026)
+
+Fase completada: primera versión útil.
+
+- Prueba de la interfaz en la app real: `node pruebas/interfaz.mjs` (compilar antes con `cargo tauri build --debug --no-bundle`).
+- Un clic pone la ventana delante de las demás y no abre otra (pendiente de la Fase 2, ya comprobado).
+- El nombre de la sesión sustituye al título de la página en la barra de tareas. El color se aplica en cada apertura, por lo que reemplaza cualquier tema que se elija dentro de la sesión.
+- **Atajos:** escribir para buscar, flechas para moverse, Enter para abrir, Ctrl+N para crear y Esc para limpiar la búsqueda.
+- **Versión para uso diario:** `cargo tauri build --no-bundle` la genera en `C:/Dev/cargo-target/multisesion/release/multisesion-net.exe`.
+
 ### Fase 4. Sesiones temporales y comodidad
 
 | # | Tarea | Detalle | Hecho cuando |

@@ -24,6 +24,11 @@ pub fn crear_sesion(motor: Estado, datos: DatosSesion) -> Result<Sesion, String>
 }
 
 #[tauri::command(async)]
+pub fn duplicar_sesion(motor: Estado, id: &str) -> Result<Sesion, String> {
+    motor.duplicar(id)
+}
+
+#[tauri::command(async)]
 pub fn editar_sesion(motor: Estado, id: &str, datos: DatosSesion) -> Result<Sesion, String> {
     motor.editar(id, datos)
 }
