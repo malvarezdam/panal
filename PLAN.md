@@ -41,18 +41,22 @@ MultiSesion-Net/
 ├─ PLAN.md
 ├─ ui/                    index.html, styles.css, app.js, idiomas.js
 └─ src-tauri/src/
-   ├─ main.rs             arranque, bandeja, atajos
+   ├─ main.rs             arranque y eventos de la ventana
    ├─ commands.rs         funciones que llama la interfaz
    ├─ motor.rs            une las piezas y vigila las sesiones abiertas
    ├─ store.rs            lectura y escritura de sessions.json
    ├─ browsers.rs         detección de Chrome y Edge
    ├─ launcher.rs         abrir, enfocar y saber qué está abierto
    ├─ mosaico.rs          coloca las ventanas dentro de la app
+   ├─ ajustes.rs          preferencias e inicio con Windows
+   ├─ atajos.rs           atajos globales
+   ├─ bandeja.rs          icono junto al reloj
    ├─ error.rs            códigos de error que traduce la interfaz
    └─ cleanup.rs          borrado seguro de carpetas
 
 %LOCALAPPDATA%\MultiSesionNet\
-├─ sessions.json          lista de sesiones y ajustes
+├─ sessions.json          lista de sesiones
+├─ ajustes.json           preferencias
 ├─ sessions\<id>\         datos de cada sesión guardada
 ├─ temp\<id>\             datos de cada sesión temporal
 └─ papelera\              borrados en curso
@@ -211,6 +215,18 @@ Tres mediciones de sesiones nuevas y una de reabiertas. Sin los ajustes de la ap
 | 4.6 | Iniciar con Windows | Opción desactivada por defecto. | Se activa y desactiva desde ajustes. |
 
 **Cierre:** abrir una sesión temporal cuesta un atajo y no deja carpetas.
+
+#### Resultados (24-12-2026)
+
+Todas las tareas están hechas y probadas en la app real con `node pruebas/temporales.mjs [carpeta de capturas]`.
+
+- **Temporales:** se crean con el botón «Temporal», `Ctrl+Mayús+N`, la bandeja o el atajo global. Usan Chrome si está instalado, porque es el que menos descarga en cada sesión nueva; se puede cambiar en Ajustes.
+- **Borrado:** ocurre cuando termina el navegador. Si Windows retiene algún archivo se insiste durante un minuto y, si no, se borra al abrir la app. Si la app está cerrada cuando se cierra una temporal, también se borra al volver a abrirla.
+- **Conservar:** la sesión pasa a guardada al momento, pero su carpeta se mueve a `sessions\` al cerrarla.
+- **Bandeja:** cerrar el panel lo oculta; se sale con «Salir» en el icono. La interfaz decide las opciones del menú, así que los textos siguen solo en `idiomas.js`.
+- **Atajos:** `Ctrl+Alt+M` (panel) y `Ctrl+Alt+T` (temporal). Exigen dos modificadores para no pisar atajos corrientes.
+- **Ajustes:** se guardan en `ajustes.json`, incluido el idioma.
+- **Inicio con Windows:** apunta a la ubicación actual del programa. Si se mueve, hay que desactivarlo y volver a activarlo; revisarlo al hacer el instalador (5.5).
 
 ### Fase 5. Calidad y distribución
 

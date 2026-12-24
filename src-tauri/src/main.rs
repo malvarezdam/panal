@@ -1,6 +1,9 @@
 // Evita que se abra una consola junto a la app en la version final.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ajustes;
+mod atajos;
+mod bandeja;
 mod browsers;
 mod cleanup;
 mod commands;
@@ -10,6 +13,7 @@ mod mosaico;
 mod motor;
 mod store;
 
+use ajustes::{Preferencias, ATAJO_PANEL, OCULTA};
 use error::Falla;
 use mosaico::Mosaico;
 use motor::Motor;
@@ -56,21 +60,29 @@ fn mostrar_error(e: &Falla) {
 fn main() {
     tauri::Builder::default()
         // Dos copias de la app se sobrescribirian la lista de sesiones.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(ventana) = app.get_webview_window("main") {
-                let _ = ventana.unminimize();
-                let _ = ventana.set_focus();
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|a| a == OCULTA) {
+                bandeja::mostrar_panel(app);
             }
         }))
         .setup(|app| {
             let aviso = app.handle().clone();
-            let motor = carpeta_de_datos().and_then(|base| {
-                Motor::iniciar(&base, move |id| drop(aviso.emit("sesion-cerrada", id)))
+            let inicio = carpeta_de_datos().and_then(|base| {
+                let motor = Motor::iniciar(&base, move |id| drop(aviso.emit("sesion-cerrada", id)));
+                motor.map(|m| (base, m))
             });
-            let motor = motor.unwrap_or_else(|e| {
+            let (base, motor) = inicio.unwrap_or_else(|e| {
                 mostrar_error(&e);
                 std::process::exit(1)
             });
+            let mango = app.handle().clone();
+            app.manage(Preferencias::cargar(&base, move |atajo| {
+                if atajo == ATAJO_PANEL {
+                    bandeja::mostrar_panel(&mango);
+                } else {
+                    let _ = mango.emit(bandeja::EVENTO, bandeja::TEMPORAL);
+                }
+            }));
             let ventana = app.get_webview_window("main").ok_or("falta la ventana")?;
             let mosaico = Arc::new(Mosaico::nuevo(ventana.hwnd()?.0 as isize));
             app.manage(Arc::clone(&motor));
@@ -85,6 +97,9 @@ fn main() {
                     let _ = aviso.emit("sesion-maximizada", id);
                 }
             });
+            if !std::env::args().any(|a| a == OCULTA) {
+                bandeja::mostrar_panel(app.handle());
+            }
             Ok(())
         })
         .on_window_event(|ventana, evento| {
@@ -97,7 +112,11 @@ fn main() {
             };
             match evento {
                 WindowEvent::Moved(_) => mosaico.seguir(),
-                WindowEvent::CloseRequested { .. } => {
+                WindowEvent::CloseRequested { api, .. } => {
+                    // Sin icono en la bandeja no habria forma de volver a mostrar el panel.
+                    if bandeja::lista(ventana.app_handle()) && ventana.hide().is_ok() {
+                        api.prevent_close();
+                    }
                     mosaico.soltar(&motor);
                 }
                 _ => {}
@@ -107,6 +126,15 @@ fn main() {
             commands::listar_navegadores,
             commands::listar_sesiones,
             commands::crear_sesion,
+            commands::abrir_temporal,
+            commands::conservar_sesion,
+            commands::leer_ajustes,
+            commands::guardar_ajustes,
+            commands::activar_atajos,
+            commands::inicia_con_windows,
+            commands::iniciar_con_windows,
+            commands::actualizar_bandeja,
+            commands::mostrar_panel,
             commands::duplicar_sesion,
             commands::editar_sesion,
             commands::abrir_sesion,

@@ -16,10 +16,10 @@ use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FR
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, GetWindowRect, IsIconic, IsZoomed, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, ShowWindowAsync, GWLP_HWNDPARENT, GWL_STYLE, HWND_TOP, SWP_ASYNCWINDOWPOS,
-    SWP_NOACTIVATE, SWP_NOSENDCHANGING, SWP_NOZORDER, SW_HIDE, SW_RESTORE, SW_SHOWNA,
-    SW_SHOWNOACTIVATE, WS_CAPTION,
+    GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible, IsZoomed, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, ShowWindowAsync, GWLP_HWNDPARENT, GWL_STYLE, HWND_TOP,
+    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSENDCHANGING, SWP_NOZORDER, SW_HIDE, SW_RESTORE,
+    SW_SHOWNA, SW_SHOWNOACTIVATE, WS_CAPTION,
 };
 
 /// Zona de la app reservada a una sesion, en pixeles fisicos.
@@ -78,7 +78,8 @@ impl Mosaico {
     /// Devuelve la sesion que el usuario quiso maximizar, si la hay.
     pub fn ajustar(&self, motor: &Motor) -> Option<String> {
         let mut d = self.tomar();
-        if !d.activo || unsafe { IsIconic(self.app as HWND) } != 0 {
+        let app = self.app as HWND;
+        if !d.activo || unsafe { IsIconic(app) != 0 || IsWindowVisible(app) == 0 } {
             return None;
         }
         let abiertas = motor.abiertas();

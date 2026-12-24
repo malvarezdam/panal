@@ -12,6 +12,7 @@
   <div id="lateral">
     <header>
       <input id="buscar" type="search" data-t-placeholder="buscar" data-t-aria-label="buscar" autocomplete="off" spellcheck="false" autofocus>
+      <button id="temporal" data-t="temporal" data-t-title="temporal_ayuda"></button>
       <button id="nueva" class="principal" data-t="nueva" data-t-title="nueva_ayuda"></button>
     </header>
     <main>
@@ -21,6 +22,7 @@
     <div id="aviso" role="alert" hidden></div>
     <footer>
       <button id="ver-mosaico"></button>
+      <button id="ver-ajustes" data-t-title="ajustes" data-t-aria-label="ajustes">⚙</button>
       <select id="idioma" data-t-aria-label="idioma">
         <option value="en" lang="en">English</option>
         <option value="es" lang="es">Español</option>
@@ -37,6 +39,7 @@
     <button role="menuitem" data-accion="ventana" data-t="menu_ventana"></button>
     <button role="menuitem" data-accion="cerrar" data-t="menu_cerrar"></button>
     <hr>
+    <button role="menuitem" data-accion="conservar" data-t="menu_conservar"></button>
     <button role="menuitem" data-accion="editar" data-t="menu_editar"></button>
     <button role="menuitem" data-accion="duplicar" data-t="menu_duplicar"></button>
     <hr>
@@ -66,6 +69,28 @@
         <button type="submit" class="principal" id="guardar"></button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="ajustes" aria-labelledby="titulo-ajustes">
+    <h2 id="titulo-ajustes" data-t="ajustes"></h2>
+    <label class="casilla-ajuste"><input type="checkbox" id="inicio"> <span data-t="inicio"></span></label>
+    <p class="nota" data-t="inicio_nota"></p>
+    <h3 data-t="atajos"></h3>
+    <div class="atajo">
+      <span id="t-atajo-panel" data-t="atajo_panel"></span>
+      <button data-atajo="atajo_panel" aria-describedby="t-atajo-panel"></button>
+      <button data-quitar="atajo_panel" data-t-title="atajo_quitar" data-t-aria-label="atajo_quitar">✕</button>
+    </div>
+    <div class="atajo">
+      <span id="t-atajo-temporal" data-t="atajo_temporal"></span>
+      <button data-atajo="atajo_temporal" aria-describedby="t-atajo-temporal"></button>
+      <button data-quitar="atajo_temporal" data-t-title="atajo_quitar" data-t-aria-label="atajo_quitar">✕</button>
+    </div>
+    <p class="nota" data-t="atajos_nota"></p>
+    <label for="navegador-temporal" data-t="navegador_temporal"></label>
+    <select id="navegador-temporal"></select>
+    <p id="error-ajustes" class="error" role="alert"></p>
+    <div class="botones"><button id="cerrar-ajustes" class="principal" data-t="cerrar"></button></div>
   </dialog>
 
   <dialog id="confirmar" aria-labelledby="titulo-confirmar" aria-describedby="texto-confirmar">

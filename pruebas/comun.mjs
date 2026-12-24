@@ -41,6 +41,17 @@ public static IntPtr App(uint pid) { foreach (var h in Ver(pid)) if (Titulo(h) =
 public static string Marco(IntPtr h) { R r; DwmGetWindowAttribute(h, 9, out r, 16); return r.L + "," + r.T + "," + (r.Ri - r.L) + "," + (r.B - r.T); }
 [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
 public struct P { public int X, Y; }
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetMenuString(IntPtr m, uint i, StringBuilder s, int n, uint f);
+[DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr m);
+[DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint m, uint k);
+[DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
+public static string Clase(IntPtr h) { var s = new StringBuilder(100); GetClassName(h, s, 100); return s.ToString(); }
+public static IntPtr DeClase(uint pid, string clase) { var r = IntPtr.Zero; EnumWindows((h, l) => { if (Pid(h) == pid && Clase(h) == clase) r = h; return r == IntPtr.Zero; }, IntPtr.Zero); return r; }
+// Opciones del menu desplegado, preguntadas a la propia ventana del menu.
+public static string[] Menu(IntPtr h) { var m = SendMessage(h, 0x01E1, IntPtr.Zero, IntPtr.Zero); var r = new List<string>(); for (uint i = 0; i < GetMenuItemCount(m); i++) { var s = new StringBuilder(200); GetMenuString(m, i, s, 200, 0x400); r.Add(s.ToString()); } return r.ToArray(); }
+public static void Teclas(params byte[] t) { foreach (var k in t) keybd_event(k, 0, 0, IntPtr.Zero); Array.Reverse(t); foreach (var k in t) keybd_event(k, 0, 2, IntPtr.Zero); }
 public static string Origen(IntPtr h) { var p = new P(); ClientToScreen(h, ref p); return p.X + "," + p.Y; }
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr d, uint f);
 public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
@@ -76,10 +87,12 @@ export const titulos = async (pid) => (await ps(`[V]::Ver(${pid}) | ForEach-Obje
 export const delante = async () => Number(await ps('[V]::Pid([V]::GetForegroundWindow())'));
 export const cerrarVentanas = (pid) => ps(`[V]::Ver(${pid}) | ForEach-Object { [void][V]::PostMessage($_, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }`);
 
-export const app = spawn(exe, [], {
+export const entorno = {
   env: { ...process.env, MULTISESION_DIR: base, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9377' },
   stdio: 'inherit',
-});
+};
+export const app = spawn(exe, [], entorno);
+export const otraCopia = (...args) => spawn(exe, args, entorno);
 let ws, n = 0;
 const pendientes = new Map();
 export const cdp = (method, params = {}) => new Promise((r) => { pendientes.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
@@ -102,7 +115,7 @@ export async function clic(selector, button = 'left') {
   for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...p, button, clickCount: 1 });
   await espera(120);
 }
-const CODIGOS = { Enter: 13, Shift: 16, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
+const CODIGOS = { Enter: 13, Shift: 16, Escape: 27, ArrowUp: 38, ArrowDown: 40, F7: 118, F9: 120, F10: 121 };
 export async function tecla(key, modifiers = 0) {
   const base = { key, modifiers, windowsVirtualKeyCode: CODIGOS[key] ?? key.toUpperCase().charCodeAt(0) };
   const texto = key === 'Enter' ? '\r' : key.length === 1 && !modifiers ? key : undefined;

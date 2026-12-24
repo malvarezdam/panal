@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 /// Tiempo durante el que una sesion recien abierta puede no tener ventana todavia.
 const ARRANQUE: Duration = Duration::from_secs(15);
+const INTENTOS_RECOGER: u32 = 60;
 const ESPERA_BORRADO: Duration = Duration::from_secs(5);
 const ESPERA_CIERRE: Duration = Duration::from_secs(20);
 
@@ -69,13 +70,8 @@ fn tomar<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn grupo(sesion: &Sesion) -> &'static str {
-    if sesion.temporal {
-        "temp"
-    } else {
-        "sessions"
-    }
-}
+const GUARDADAS: &str = "sessions";
+const TEMPORALES: &str = "temp";
 
 impl Motor {
     /// `al_cerrar` recibe el id de cada sesion cuyo navegador termina.
@@ -91,12 +87,22 @@ impl Motor {
             operacion: Mutex::default(),
             al_cerrar: Box::new(al_cerrar),
         });
-        // Reconoce las sesiones que quedaron abiertas de una ejecucion anterior.
+        // Reconoce las sesiones que quedaron abiertas de una ejecucion anterior y recoge
+        // las temporales que se cerraron mientras la app no estaba.
         let procesos = Procesos::leer()?;
-        for sesion in tomar(&motor.almacen).sesiones() {
+        let sesiones = tomar(&motor.almacen).sesiones().to_vec();
+        for sesion in &sesiones {
             if let Some(pid) = procesos.de(&motor.carpeta(sesion)) {
                 launcher::rescatar(pid);
                 motor.registrar(sesion, pid);
+            } else {
+                motor.recoger(sesion, Duration::ZERO);
+            }
+        }
+        for id in cleanup::carpetas(base, TEMPORALES) {
+            let suelta = !sesiones.iter().any(|s| s.id == id);
+            if suelta && procesos.de(&base.join(TEMPORALES).join(&id)).is_none() {
+                let _ = cleanup::apartar(base, TEMPORALES, &id, Duration::ZERO);
             }
         }
         let base = motor.base.clone();
@@ -105,7 +111,31 @@ impl Motor {
     }
 
     fn carpeta(&self, sesion: &Sesion) -> PathBuf {
-        self.base.join(grupo(sesion)).join(&sesion.id)
+        self.base.join(self.grupo(sesion)).join(&sesion.id)
+    }
+
+    /// Una temporal que se decidio guardar sigue en su sitio hasta que se cierra.
+    fn grupo(&self, sesion: &Sesion) -> &'static str {
+        let en = |grupo| self.base.join(grupo).join(&sesion.id).exists();
+        if sesion.temporal || (en(TEMPORALES) && !en(GUARDADAS)) {
+            TEMPORALES
+        } else {
+            GUARDADAS
+        }
+    }
+
+    /// Con la sesion ya cerrada: borra una temporal, o lleva a su sitio una que se guardo.
+    /// Si hay archivos en uso no cambia nada y devuelve `false`.
+    fn recoger(&self, sesion: &Sesion, limite: Duration) -> bool {
+        let hecho = if sesion.temporal {
+            cleanup::apartar(&self.base, TEMPORALES, &sesion.id, limite)
+                .and_then(|_| tomar(&self.almacen).quitar(&sesion.id))
+        } else if self.grupo(sesion) == TEMPORALES {
+            cleanup::trasladar(&self.base, TEMPORALES, GUARDADAS, &sesion.id, limite)
+        } else {
+            Ok(())
+        };
+        hecho.is_ok()
     }
 
     fn sesion(&self, id: &str) -> Result<Sesion, Falla> {
@@ -129,6 +159,26 @@ impl Motor {
         tomar(&self.almacen).crear(datos, false)
     }
 
+    /// Crea y abre una sesion que se borra sola al cerrarla.
+    pub fn abrir_temporal(self: &Arc<Self>, datos: DatosSesion) -> Result<Sesion, Falla> {
+        let sesion = tomar(&self.almacen).crear(datos, true)?;
+        if let Err(e) = self.abrir(&sesion.id, false) {
+            let _ = self.eliminar(&sesion.id);
+            return Err(e);
+        }
+        Ok(sesion)
+    }
+
+    /// Guarda una temporal con sus cuentas. Sus datos se mueven cuando se cierre.
+    pub fn conservar(self: &Arc<Self>, id: &str, datos: DatosSesion) -> Result<Sesion, Falla> {
+        let _op = tomar(&self.operacion);
+        let sesion = tomar(&self.almacen).conservar(id, datos)?;
+        if self.pid(&sesion)?.is_none() {
+            self.recoger(&sesion, ESPERA_BORRADO);
+        }
+        Ok(sesion)
+    }
+
     /// Crea otra sesion con la misma configuracion y sin ningun dato.
     pub fn duplicar(&self, id: &str, sufijo: &str) -> Result<Sesion, Falla> {
         tomar(&self.almacen).duplicar(id, sufijo)
@@ -148,8 +198,11 @@ impl Motor {
         self.esperar_apagado(id);
         let _op = tomar(&self.operacion);
         let sesion = self.sesion(id)?;
-        let carpeta = self.carpeta(&sesion);
         let pid = self.pid(&sesion)?;
+        if pid.is_none() && !sesion.temporal {
+            self.recoger(&sesion, Duration::ZERO);
+        }
+        let carpeta = self.carpeta(&sesion);
         if let (Some(pid), false) = (pid, nueva_ventana) {
             if launcher::enfocar(pid) {
                 return Ok(Apertura::Enfocada);
@@ -253,7 +306,7 @@ impl Motor {
         if self.pid(sesion)?.is_some() {
             return Err(falla("abierta", &sesion.nombre));
         }
-        cleanup::borrar(&self.base, grupo(sesion), &sesion.id, ESPERA_BORRADO)
+        cleanup::borrar(&self.base, self.grupo(sesion), &sesion.id, ESPERA_BORRADO)
     }
 
     /// PID del navegador de la sesion. Si no se conocia, lo busca en el sistema.
@@ -280,24 +333,39 @@ impl Motor {
                 vista: false,
             },
         );
-        let (motor, sesion) = (Arc::clone(self), sesion.clone());
+        let (motor, id) = (Arc::clone(self), sesion.id.clone());
         thread::spawn(move || {
             vigilado.esperar();
             {
                 let mut abiertas = tomar(&motor.abiertas);
-                if abiertas.get(&sesion.id).is_some_and(|a| a.pid == pid) {
-                    abiertas.remove(&sesion.id);
+                if abiertas.get(&id).is_some_and(|a| a.pid == pid) {
+                    abiertas.remove(&id);
                 }
             }
             drop(vigilado);
             // El navegador puede reiniciarse solo, por ejemplo al actualizarse.
             thread::sleep(Duration::from_millis(700));
-            let op = tomar(&motor.operacion);
-            let sigue = matches!(motor.pid(&sesion), Ok(Some(_)));
-            drop(op);
-            if !sigue {
-                (motor.al_cerrar)(&sesion.id);
+            // Windows puede retener archivos un rato si el equipo esta cargado: se insiste sin
+            // bloquear las demas sesiones. Si aun asi no se puede, se repite al arrancar.
+            for _ in 0..INTENTOS_RECOGER {
+                let op = tomar(&motor.operacion);
+                // Se lee de nuevo: pudo guardarse, eliminarse o abrirse otra vez.
+                let recogida = match motor.sesion(&id) {
+                    Ok(sesion) => match motor.pid(&sesion) {
+                        Ok(Some(_)) => return,
+                        Ok(None) => motor.recoger(&sesion, Duration::ZERO),
+                        Err(_) => false,
+                    },
+                    Err(_) => true,
+                };
+                drop(op);
+                if recogida {
+                    break;
+                }
+                thread::sleep(Duration::from_secs(1));
             }
+            (motor.al_cerrar)(&id);
+            cleanup::vaciar_papelera(&motor.base);
         });
     }
 }
@@ -344,6 +412,58 @@ mod pruebas {
         m.eliminar(&s.id).unwrap();
         assert!(m.listar().is_empty());
         assert!(m.abrir(&s.id, false).is_err());
+    }
+
+    #[test]
+    fn al_arrancar_recoge_las_temporales() {
+        let dir = tempfile::tempdir().unwrap();
+        let m = Motor::iniciar(dir.path(), |_| {}).unwrap();
+        let crear = |temporal| {
+            let s = tomar(&m.almacen)
+                .crear(datos(Navegador::Chrome), temporal)
+                .unwrap();
+            std::fs::create_dir_all(m.carpeta(&s)).unwrap();
+            std::fs::write(m.carpeta(&s).join("Cookies"), &s.id).unwrap();
+            s
+        };
+        let (fija, huerfana, en_uso, guardada) =
+            (crear(false), crear(true), crear(true), crear(true));
+        assert!(m.carpeta(&huerfana).starts_with(dir.path().join("temp")));
+        // Como si la app muriera despues de elegir guardarla y antes de cerrarla.
+        tomar(&m.almacen)
+            .conservar(&guardada.id, datos(Navegador::Chrome))
+            .unwrap();
+        let suelta = dir.path().join("temp/0123456789abcdef0123456789abcdef");
+        std::fs::create_dir_all(&suelta).unwrap();
+        let abierto = std::fs::File::open(m.carpeta(&en_uso).join("Cookies")).unwrap();
+
+        let ids = |m: &Motor| {
+            m.listar()
+                .into_iter()
+                .map(|v| v.sesion.id)
+                .collect::<Vec<_>>()
+        };
+        let m = Motor::iniciar(dir.path(), |_| {}).unwrap();
+        assert_eq!(
+            ids(&m),
+            [&fija.id, &en_uso.id, &guardada.id].map(Clone::clone)
+        );
+        let cookies = dir
+            .path()
+            .join("sessions")
+            .join(&guardada.id)
+            .join("Cookies");
+        assert_eq!(std::fs::read_to_string(cookies).unwrap(), guardada.id);
+        assert!(m.carpeta(&fija).join("Cookies").exists());
+        assert!(!suelta.exists());
+
+        drop(abierto);
+        let m = Motor::iniciar(dir.path(), |_| {}).unwrap();
+        assert_eq!(ids(&m), [fija.id, guardada.id]);
+        assert_eq!(
+            std::fs::read_dir(dir.path().join("temp")).unwrap().count(),
+            0
+        );
     }
 
     /// Recorre el ciclo completo con el navegador real.

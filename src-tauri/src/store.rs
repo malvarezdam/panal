@@ -107,6 +107,7 @@ impl Almacen {
         let copia = Sesion {
             id: uuid::Uuid::new_v4().simple().to_string(),
             nombre: base + &sufijo,
+            temporal: false,
             creada: ahora(),
             ultimo_uso: None,
             ..original.clone()
@@ -129,6 +130,17 @@ impl Almacen {
             s.color = datos.color;
             s.navegador = datos.navegador;
             s.url_inicial = datos.url_inicial;
+        })
+    }
+
+    /// Convierte una sesion temporal en una guardada.
+    pub fn conservar(&mut self, id: &str, datos: DatosSesion) -> Result<Sesion, Falla> {
+        let datos = validar(datos)?;
+        self.modificar(id, |s| {
+            s.nombre = datos.nombre;
+            s.color = datos.color;
+            s.url_inicial = datos.url_inicial;
+            s.temporal = false;
         })
     }
 

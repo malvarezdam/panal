@@ -12,38 +12,71 @@ use std::time::{Duration, Instant};
 
 const PAPELERA: &str = "papelera";
 
-pub fn id_valido(id: &str) -> bool {
+fn id_valido(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Borra `base/grupo/id`. Reintenta hasta `limite` si hay archivos en uso.
 pub fn borrar(base: &Path, grupo: &str, id: &str, limite: Duration) -> Result<(), Falla> {
+    if let Some(apartada) = apartar(base, grupo, id, limite)? {
+        // La sesion ya no tiene datos. Si queda algo, `vaciar_papelera` lo intenta al arrancar.
+        let _ = fs::remove_dir_all(apartada);
+    }
+    Ok(())
+}
+
+/// Mueve `base/grupo/id` a la papelera. Es inmediato aunque la carpeta sea grande.
+pub fn apartar(
+    base: &Path,
+    grupo: &str,
+    id: &str,
+    limite: Duration,
+) -> Result<Option<PathBuf>, Falla> {
     let Some(origen) = comprobar(base, grupo, id)? else {
-        return Ok(());
+        return Ok(None);
     };
     let papelera = base.join(PAPELERA);
     fs::create_dir_all(&papelera).map_err(|e| falla("borrado", e))?;
     let destino = papelera.join(uuid::Uuid::new_v4().simple().to_string());
+    mover(&origen, &destino, limite)?;
+    Ok(Some(destino))
+}
 
+/// Pasa los datos de una sesion de un grupo a otro.
+pub fn trasladar(base: &Path, de: &str, a: &str, id: &str, limite: Duration) -> Result<(), Falla> {
+    let Some(origen) = comprobar(base, de, id)? else {
+        return Ok(());
+    };
+    let grupo = base.join(a);
+    fs::create_dir_all(&grupo).map_err(|e| falla("carpeta_datos", e))?;
+    mover(&origen, &grupo.join(id), limite)
+}
+
+/// Ids de las carpetas que hay en un grupo.
+pub fn carpetas(base: &Path, grupo: &str) -> Vec<String> {
+    let entradas = fs::read_dir(base.join(grupo)).into_iter().flatten();
+    entradas
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|id| id_valido(id))
+        .collect()
+}
+
+fn mover(origen: &Path, destino: &Path, limite: Duration) -> Result<(), Falla> {
     let inicio = Instant::now();
-    while let Err(e) = fs::rename(&origen, &destino) {
+    while let Err(e) = fs::rename(origen, destino) {
         if inicio.elapsed() >= limite {
             return Err(falla("en_uso", e));
         }
         sleep(Duration::from_millis(200));
     }
-    // La sesion ya no tiene datos. Si queda algo, `vaciar_papelera` lo intenta al arrancar.
-    let _ = fs::remove_dir_all(&destino);
     Ok(())
 }
 
 /// Termina borrados que quedaron a medias en una ejecucion anterior.
 pub fn vaciar_papelera(base: &Path) {
-    let Ok(entradas) = fs::read_dir(base.join(PAPELERA)) else {
-        return;
-    };
-    for entrada in entradas.flatten() {
-        if let Ok(Some(ruta)) = comprobar(base, PAPELERA, &entrada.file_name().to_string_lossy()) {
+    for id in carpetas(base, PAPELERA) {
+        if let Ok(Some(ruta)) = comprobar(base, PAPELERA, &id) {
             let _ = fs::remove_dir_all(ruta);
         }
     }
