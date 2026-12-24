@@ -39,7 +39,7 @@ El proyecto cumple la meta cuando:
 ```
 MultiSesion-Net/
 ├─ PLAN.md
-├─ ui/                    index.html, styles.css, app.js
+├─ ui/                    index.html, styles.css, app.js, idiomas.js
 └─ src-tauri/src/
    ├─ main.rs             arranque, bandeja, atajos
    ├─ commands.rs         funciones que llama la interfaz
@@ -47,6 +47,8 @@ MultiSesion-Net/
    ├─ store.rs            lectura y escritura de sessions.json
    ├─ browsers.rs         detección de Chrome y Edge
    ├─ launcher.rs         abrir, enfocar y saber qué está abierto
+   ├─ mosaico.rs          coloca las ventanas dentro de la app
+   ├─ error.rs            códigos de error que traduce la interfaz
    └─ cleanup.rs          borrado seguro de carpetas
 
 %LOCALAPPDATA%\MultiSesionNet\
@@ -166,6 +168,36 @@ Fase completada: primera versión útil.
 - **Atajos:** escribir para buscar, flechas para moverse, Enter para abrir, Ctrl+N para crear y Esc para limpiar la búsqueda.
 - **Versión para uso diario:** `cargo tauri build --no-bundle` la genera en `C:/Dev/cargo-target/multisesion/release/multisesion-net.exe`.
 
+### Fase 3b. Mosaico, idiomas y consumo
+
+Añadida a petición del usuario el 23-12-2026.
+
+| # | Tarea | Resultado |
+|---|---|---|
+| 3b.1 | Mosaico de sesiones | «Ver en mosaico» reparte la app entre las sesiones abiertas, con la lista a la izquierda. Se puede ampliar una, cerrarla o volver a la lista. |
+| 3b.2 | Inglés y español | Todos los textos están en `ui/idiomas.js`. Rust devuelve códigos de error (`error.rs`) que traduce la interfaz. El instalador usará los mismos dos idiomas. |
+| 3b.3 | Menos consumo | Se evita que cada sesión nueva de Chrome descargue sus modelos de IA. |
+| 3b.4 | Brave | Se detecta si está instalado y pasa a ser el recomendado. **Sin probar: no está instalado en este equipo.** |
+
+**Cómo funciona el mosaico (`mosaico.rs`):** son las ventanas reales de cada navegador, colocadas sobre las casillas. La app es su «dueña», así que quedan por encima de ella y se ocultan al minimizarla. Se descartó incrustar WebView2 porque Google bloquea el inicio de sesión en navegadores embebidos y no servirían las sesiones ya creadas.
+
+- Si una sesión tiene varias ventanas, solo una entra en el mosaico.
+- Si la app muere, los navegadores siguen abiertos; si estaba minimizada quedan ocultos y se recuperan al volver a abrirla.
+- Una sesión cuenta como abierta mientras tenga ventana, aunque el navegador tarde en terminar.
+
+**Consumo por sesión nueva** (`node pruebas/consumo.mjs`, 3 sesiones con dos páginas, una o dos mediciones por variante):
+
+| Navegador | RAM reservada | Internet inicial |
+|---|---|---|
+| Chrome sin ajustes | 767 MB | 42,8 MB |
+| **Chrome como lo abre la app** | 744-759 MB | **6,5-7,0 MB** |
+| Edge sin ajustes | 744 MB | 12,5 MB |
+| Edge como lo abre la app | 640 MB | 18,8 MB |
+
+Las páginas ocupaban 2,6 MB en todos los casos; el resto son descargas propias del navegador, que varían entre mediciones.
+
+- **Pruebas:** `node pruebas/interfaz.mjs` y `node pruebas/mosaico.mjs [carpeta de capturas] [sesiones]`.
+
 ### Fase 4. Sesiones temporales y comodidad
 
 | # | Tarea | Detalle | Hecho cuando |
@@ -200,7 +232,7 @@ Solo si el uso diario las pide, en este orden:
 2. **Plantillas:** sesiones nuevas con página inicial y navegador predefinidos.
 3. **Abrir enlace en…:** registrar la app como navegador y elegir la sesión al pulsar un enlace.
 4. **Proxy por sesión:** mediante `--proxy-server`, para quien necesite otra IP.
-5. **Más navegadores:** Brave, Vivaldi y Firefox (este último usa otro sistema de perfiles).
+5. **Más navegadores:** Vivaldi y Firefox (este último usa otro sistema de perfiles).
 
 ## 5. Orden y dependencias
 

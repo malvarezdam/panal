@@ -3,6 +3,7 @@
 //! La carpeta se mueve primero a `papelera`. Windows impide moverla si algun archivo
 //! sigue en uso, asi que nunca queda una sesion borrada a medias.
 
+use crate::error::{falla, Falla};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -16,20 +17,18 @@ pub fn id_valido(id: &str) -> bool {
 }
 
 /// Borra `base/grupo/id`. Reintenta hasta `limite` si hay archivos en uso.
-pub fn borrar(base: &Path, grupo: &str, id: &str, limite: Duration) -> Result<(), String> {
+pub fn borrar(base: &Path, grupo: &str, id: &str, limite: Duration) -> Result<(), Falla> {
     let Some(origen) = comprobar(base, grupo, id)? else {
         return Ok(());
     };
     let papelera = base.join(PAPELERA);
-    fs::create_dir_all(&papelera).map_err(|e| format!("No se pudo preparar el borrado: {e}"))?;
+    fs::create_dir_all(&papelera).map_err(|e| falla("borrado", e))?;
     let destino = papelera.join(uuid::Uuid::new_v4().simple().to_string());
 
     let inicio = Instant::now();
     while let Err(e) = fs::rename(&origen, &destino) {
         if inicio.elapsed() >= limite {
-            return Err(format!(
-                "Hay archivos de la sesión en uso. Ciérrala e inténtalo de nuevo. ({e})"
-            ));
+            return Err(falla("en_uso", e));
         }
         sleep(Duration::from_millis(200));
     }
@@ -51,9 +50,8 @@ pub fn vaciar_papelera(base: &Path) {
 }
 
 /// Devuelve la ruta solo si es una carpeta real situada justo en `base/grupo`.
-fn comprobar(base: &Path, grupo: &str, id: &str) -> Result<Option<PathBuf>, String> {
-    let rechazo =
-        || "Se canceló el borrado: la carpeta no pertenece a MultiSesion-Net.".to_string();
+fn comprobar(base: &Path, grupo: &str, id: &str) -> Result<Option<PathBuf>, Falla> {
+    let rechazo = || falla("ajena", "");
     if !id_valido(id) {
         return Err(rechazo());
     }
@@ -61,7 +59,7 @@ fn comprobar(base: &Path, grupo: &str, id: &str) -> Result<Option<PathBuf>, Stri
     let meta = match fs::symlink_metadata(&ruta) {
         Ok(m) => m,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(format!("No se pudo comprobar la carpeta: {e}")),
+        Err(e) => return Err(falla("borrado", e)),
     };
     // `is_dir` es falso para enlaces simbolicos y uniones de carpetas.
     let real = fs::canonicalize(&ruta).map_err(|_| rechazo())?;

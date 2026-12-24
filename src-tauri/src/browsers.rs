@@ -8,6 +8,7 @@ use winreg::RegKey;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Navegador {
+    Brave,
     Chrome,
     Edge,
 }
@@ -19,10 +20,12 @@ pub struct Instalado {
 }
 
 impl Navegador {
-    pub const TODOS: [Navegador; 2] = [Navegador::Chrome, Navegador::Edge];
+    /// De menor a mayor consumo con muchas sesiones; el primero instalado es el recomendado.
+    pub const TODOS: [Navegador; 3] = [Navegador::Brave, Navegador::Chrome, Navegador::Edge];
 
     pub fn nombre(self) -> &'static str {
         match self {
+            Navegador::Brave => "Brave",
             Navegador::Chrome => "Google Chrome",
             Navegador::Edge => "Microsoft Edge",
         }
@@ -30,6 +33,7 @@ impl Navegador {
 
     pub fn ejecutable(self) -> &'static str {
         match self {
+            Navegador::Brave => "brave.exe",
             Navegador::Chrome => "chrome.exe",
             Navegador::Edge => "msedge.exe",
         }
@@ -37,6 +41,7 @@ impl Navegador {
 
     fn subcarpeta(self) -> &'static str {
         match self {
+            Navegador::Brave => r"BraveSoftware\Brave-Browser\Application",
             Navegador::Chrome => r"Google\Chrome\Application",
             Navegador::Edge => r"Microsoft\Edge\Application",
         }

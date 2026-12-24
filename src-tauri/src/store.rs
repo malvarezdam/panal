@@ -1,6 +1,7 @@
 //! Lista de sesiones guardada en `sessions.json`.
 
 use crate::browsers::Navegador;
+use crate::error::{falla, Falla};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Write};
@@ -45,9 +46,8 @@ pub struct Almacen {
 
 impl Almacen {
     /// Lee la lista. Si el archivo esta danado, lo aparta y recupera la copia `.bak`.
-    pub fn cargar(base: &Path) -> Result<Self, String> {
-        fs::create_dir_all(base)
-            .map_err(|e| format!("No se pudo crear la carpeta de datos: {e}"))?;
+    pub fn cargar(base: &Path) -> Result<Self, Falla> {
+        fs::create_dir_all(base).map_err(|e| falla("carpeta_datos", e))?;
         let ruta = base.join("sessions.json");
         let copia = ruta.with_extension("json.bak");
         let sesiones = match leer(&ruta) {
@@ -57,19 +57,14 @@ impl Almacen {
                 Ok(Some(sesiones)) => {
                     if principal.is_err() {
                         fs::rename(&ruta, base.join("sessions.danado.json"))
-                            .map_err(|e| format!("No se pudo apartar la lista danada: {e}"))?;
+                            .map_err(|e| falla("lista_guardar", e))?;
                     }
-                    fs::copy(&copia, &ruta)
-                        .map_err(|e| format!("No se pudo recuperar la lista: {e}"))?;
+                    fs::copy(&copia, &ruta).map_err(|e| falla("lista_guardar", e))?;
                     sesiones
                 }
                 Ok(None) if principal.is_ok() => Vec::new(),
                 // No se sobrescribe nada: el usuario aun podria rescatar el archivo.
-                _ => {
-                    return Err(
-                        "La lista de sesiones está dañada y no hay una copia válida.".into(),
-                    )
-                }
+                _ => return Err("lista_danada".into()),
             },
         };
         Ok(Self { ruta, sesiones })
@@ -79,14 +74,14 @@ impl Almacen {
         &self.sesiones
     }
 
-    pub fn buscar(&self, id: &str) -> Result<&Sesion, String> {
+    pub fn buscar(&self, id: &str) -> Result<&Sesion, Falla> {
         self.sesiones
             .iter()
             .find(|s| s.id == id)
-            .ok_or_else(|| "Esa sesión ya no existe.".into())
+            .ok_or_else(|| "no_existe".into())
     }
 
-    pub fn crear(&mut self, datos: DatosSesion, temporal: bool) -> Result<Sesion, String> {
+    pub fn crear(&mut self, datos: DatosSesion, temporal: bool) -> Result<Sesion, Falla> {
         let datos = validar(datos)?;
         let sesion = Sesion {
             id: uuid::Uuid::new_v4().simple().to_string(),
@@ -104,13 +99,14 @@ impl Almacen {
     }
 
     /// Copia la configuracion en una sesion nueva, situada justo debajo.
-    pub fn duplicar(&mut self, id: &str) -> Result<Sesion, String> {
-        const SUFIJO: &str = " (copia)";
+    pub fn duplicar(&mut self, id: &str, sufijo: &str) -> Result<Sesion, Falla> {
+        let sufijo = format!(" ({sufijo})");
         let original = self.buscar(id)?;
-        let base: String = original.nombre.chars().take(60 - SUFIJO.len()).collect();
+        let libre = 60usize.saturating_sub(sufijo.chars().count());
+        let base: String = original.nombre.chars().take(libre).collect();
         let copia = Sesion {
             id: uuid::Uuid::new_v4().simple().to_string(),
-            nombre: base + SUFIJO,
+            nombre: base + &sufijo,
             creada: ahora(),
             ultimo_uso: None,
             ..original.clone()
@@ -126,7 +122,7 @@ impl Almacen {
         Ok(copia)
     }
 
-    pub fn editar(&mut self, id: &str, datos: DatosSesion) -> Result<Sesion, String> {
+    pub fn editar(&mut self, id: &str, datos: DatosSesion) -> Result<Sesion, Falla> {
         let datos = validar(datos)?;
         self.modificar(id, |s| {
             s.nombre = datos.nombre;
@@ -136,16 +132,16 @@ impl Almacen {
         })
     }
 
-    pub fn marcar_uso(&mut self, id: &str) -> Result<Sesion, String> {
+    pub fn marcar_uso(&mut self, id: &str) -> Result<Sesion, Falla> {
         self.modificar(id, |s| s.ultimo_uso = Some(ahora()))
     }
 
-    pub fn quitar(&mut self, id: &str) -> Result<(), String> {
+    pub fn quitar(&mut self, id: &str) -> Result<(), Falla> {
         self.buscar(id)?;
         self.cambiar(|lista| lista.retain(|s| s.id != id))
     }
 
-    fn modificar(&mut self, id: &str, cambio: impl FnOnce(&mut Sesion)) -> Result<Sesion, String> {
+    fn modificar(&mut self, id: &str, cambio: impl FnOnce(&mut Sesion)) -> Result<Sesion, Falla> {
         let mut sesion = self.buscar(id)?.clone();
         cambio(&mut sesion);
         let nueva = sesion.clone();
@@ -158,11 +154,11 @@ impl Almacen {
     }
 
     /// Aplica un cambio solo si se pudo escribir en disco.
-    fn cambiar(&mut self, cambio: impl FnOnce(&mut Vec<Sesion>)) -> Result<(), String> {
+    fn cambiar(&mut self, cambio: impl FnOnce(&mut Vec<Sesion>)) -> Result<(), Falla> {
         let mut lista = self.sesiones.clone();
         cambio(&mut lista);
         self.escribir(&lista)
-            .map_err(|e| format!("No se pudo guardar la lista de sesiones: {e}"))?;
+            .map_err(|e| falla("lista_guardar", e))?;
         self.sesiones = lista;
         Ok(())
     }
@@ -186,7 +182,7 @@ impl Almacen {
 
 enum Lectura {
     Danado,
-    Fatal(String),
+    Fatal(Falla),
 }
 
 fn leer(ruta: &Path) -> Result<Option<Vec<Sesion>>, Lectura> {
@@ -197,33 +193,27 @@ fn leer(ruta: &Path) -> Result<Option<Vec<Sesion>>, Lectura> {
     let bytes = match fs::read(ruta) {
         Ok(b) => b,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(e) => {
-            return Err(Lectura::Fatal(format!(
-                "No se pudo leer la lista de sesiones: {e}"
-            )))
-        }
+        Err(e) => return Err(Lectura::Fatal(falla("lista_leer", e))),
     };
     let cabecera: Cabecera = serde_json::from_slice(&bytes).map_err(|_| Lectura::Danado)?;
     if cabecera.version > VERSION {
-        return Err(Lectura::Fatal(
-            "La lista de sesiones es de una versión más nueva de la app.".into(),
-        ));
+        return Err(Lectura::Fatal("lista_nueva".into()));
     }
     let archivo: Archivo = serde_json::from_slice(&bytes).map_err(|_| Lectura::Danado)?;
     Ok(Some(archivo.sesiones))
 }
 
-fn validar(datos: DatosSesion) -> Result<DatosSesion, String> {
+fn validar(datos: DatosSesion) -> Result<DatosSesion, Falla> {
     let nombre = datos.nombre.trim().to_string();
     if nombre.is_empty() {
-        return Err("Escribe un nombre para la sesión.".into());
+        return Err("nombre_vacio".into());
     }
     if nombre.chars().count() > 60 || nombre.chars().any(char::is_control) {
-        return Err("El nombre debe tener como máximo 60 caracteres, en una sola línea.".into());
+        return Err("nombre_largo".into());
     }
     let hex = datos.color.strip_prefix('#').unwrap_or("");
     if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("El color no es válido.".into());
+        return Err("color".into());
     }
     let url_inicial = match datos.url_inicial.as_deref().map(str::trim) {
         None | Some("") => None,
@@ -238,7 +228,7 @@ fn validar(datos: DatosSesion) -> Result<DatosSesion, String> {
 }
 
 /// Acepta solo http y https. Si falta el esquema, supone https.
-pub fn validar_url(texto: &str) -> Result<String, String> {
+pub fn validar_url(texto: &str) -> Result<String, Falla> {
     let completa = if texto.contains("://") {
         texto.to_string()
     } else {
@@ -246,7 +236,7 @@ pub fn validar_url(texto: &str) -> Result<String, String> {
     };
     match Url::parse(&completa) {
         Ok(url) if matches!(url.scheme(), "http" | "https") && url.has_host() => Ok(url.into()),
-        _ => Err("La página inicial no es una dirección web válida.".into()),
+        _ => Err("url".into()),
     }
 }
 
@@ -297,7 +287,7 @@ mod pruebas {
         let uno = a.crear(datos(&"ñ".repeat(60)), false).unwrap();
         a.crear(datos("Dos"), false).unwrap();
         a.marcar_uso(&uno.id).unwrap();
-        let copia = a.duplicar(&uno.id).unwrap();
+        let copia = a.duplicar(&uno.id, "copia").unwrap();
         assert_ne!(copia.id, uno.id);
         assert!(copia.ultimo_uso.is_none());
         assert_eq!(copia.nombre.chars().count(), 60);

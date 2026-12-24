@@ -1,6 +1,7 @@
 //! Une el almacen, el lanzador y el borrado, y sabe que sesiones estan abiertas.
 
 use crate::cleanup;
+use crate::error::{falla, Falla};
 use crate::launcher::{self, Procesos, Vigilado};
 use crate::store::{Almacen, DatosSesion, Sesion};
 use serde::Serialize;
@@ -13,10 +14,26 @@ use std::time::{Duration, Instant};
 /// Tiempo durante el que una sesion recien abierta puede no tener ventana todavia.
 const ARRANQUE: Duration = Duration::from_secs(15);
 const ESPERA_BORRADO: Duration = Duration::from_secs(5);
+const ESPERA_CIERRE: Duration = Duration::from_secs(20);
+
+/// Marca de que la ventana se cerro encogida en el mosaico.
+const ENCOGIDA: &str = "multisesion-encogida";
 
 struct Abierta {
     pid: u32,
     desde: Instant,
+    /// Ya mostro alguna ventana. El proceso puede tardar en terminar tras cerrarla.
+    vista: bool,
+}
+
+impl Abierta {
+    fn activa(&self) -> bool {
+        launcher::tiene_ventana(self.pid) || self.arrancando()
+    }
+
+    fn arrancando(&self) -> bool {
+        !self.vista && self.desde.elapsed() < ARRANQUE
+    }
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -41,6 +58,8 @@ pub struct Motor {
     base: PathBuf,
     almacen: Mutex<Almacen>,
     abiertas: Mutex<HashMap<String, Abierta>>,
+    /// Sesiones que la interfaz conoce como abiertas.
+    ultimas: Mutex<Vec<String>>,
     /// Impide, por ejemplo, abrir una sesion mientras se borra.
     operacion: Mutex<()>,
     al_cerrar: Box<dyn Fn(&str) + Send + Sync>,
@@ -63,11 +82,12 @@ impl Motor {
     pub fn iniciar(
         base: &Path,
         al_cerrar: impl Fn(&str) + Send + Sync + 'static,
-    ) -> Result<Arc<Self>, String> {
+    ) -> Result<Arc<Self>, Falla> {
         let motor = Arc::new(Self {
             base: base.to_path_buf(),
             almacen: Mutex::new(Almacen::cargar(base)?),
             abiertas: Mutex::default(),
+            ultimas: Mutex::default(),
             operacion: Mutex::default(),
             al_cerrar: Box::new(al_cerrar),
         });
@@ -75,6 +95,7 @@ impl Motor {
         let procesos = Procesos::leer()?;
         for sesion in tomar(&motor.almacen).sesiones() {
             if let Some(pid) = procesos.de(&motor.carpeta(sesion)) {
+                launcher::rescatar(pid);
                 motor.registrar(sesion, pid);
             }
         }
@@ -87,7 +108,7 @@ impl Motor {
         self.base.join(grupo(sesion)).join(&sesion.id)
     }
 
-    fn sesion(&self, id: &str) -> Result<Sesion, String> {
+    fn sesion(&self, id: &str) -> Result<Sesion, Falla> {
         tomar(&self.almacen).buscar(id).cloned()
     }
 
@@ -98,32 +119,33 @@ impl Motor {
             .iter()
             .map(|s| Vista {
                 sesion: s.clone(),
-                abierta: abiertas.contains_key(&s.id),
+                abierta: abiertas.get(&s.id).is_some_and(Abierta::activa),
                 con_datos: self.carpeta(s).exists(),
             })
             .collect()
     }
 
-    pub fn crear(&self, datos: DatosSesion) -> Result<Sesion, String> {
+    pub fn crear(&self, datos: DatosSesion) -> Result<Sesion, Falla> {
         tomar(&self.almacen).crear(datos, false)
     }
 
     /// Crea otra sesion con la misma configuracion y sin ningun dato.
-    pub fn duplicar(&self, id: &str) -> Result<Sesion, String> {
-        tomar(&self.almacen).duplicar(id)
+    pub fn duplicar(&self, id: &str, sufijo: &str) -> Result<Sesion, Falla> {
+        tomar(&self.almacen).duplicar(id, sufijo)
     }
 
-    pub fn editar(&self, id: &str, datos: DatosSesion) -> Result<Sesion, String> {
+    pub fn editar(&self, id: &str, datos: DatosSesion) -> Result<Sesion, Falla> {
         let _op = tomar(&self.operacion);
         let actual = self.sesion(id)?;
         if actual.navegador != datos.navegador && self.carpeta(&actual).exists() {
-            return Err("Para cambiar de navegador, primero vacía los datos de la sesión.".into());
+            return Err("con_datos".into());
         }
         tomar(&self.almacen).editar(id, datos)
     }
 
     /// Abre la sesion, o enfoca su ventana si ya estaba abierta.
-    pub fn abrir(self: &Arc<Self>, id: &str, nueva_ventana: bool) -> Result<Apertura, String> {
+    pub fn abrir(self: &Arc<Self>, id: &str, nueva_ventana: bool) -> Result<Apertura, Falla> {
+        self.esperar_apagado(id);
         let _op = tomar(&self.operacion);
         let sesion = self.sesion(id)?;
         let carpeta = self.carpeta(&sesion);
@@ -134,48 +156,108 @@ impl Motor {
             }
             if tomar(&self.abiertas)
                 .get(id)
-                .is_some_and(|a| a.desde.elapsed() < ARRANQUE)
+                .is_some_and(Abierta::arrancando)
             {
                 return Ok(Apertura::Abriendo);
             }
+            launcher::rescatar(pid);
+            if launcher::enfocar(pid) {
+                return Ok(Apertura::Enfocada);
+            }
         }
-        std::fs::create_dir_all(&carpeta)
-            .map_err(|e| format!("No se pudo crear la carpeta de la sesión: {e}"))?;
-        let nuevo = launcher::abrir(&sesion, &carpeta, nueva_ventana)?;
+        std::fs::create_dir_all(&carpeta).map_err(|e| falla("carpeta_datos", e))?;
+        let nuevo = launcher::abrir(
+            &sesion,
+            &carpeta,
+            nueva_ventana,
+            carpeta.join(ENCOGIDA).exists(),
+        )?;
         // Si ya habia un proceso, el nuevo solo le pasa el encargo y termina.
         if pid.is_none() {
             self.registrar(&sesion, nuevo);
         }
         if let Err(e) = tomar(&self.almacen).marcar_uso(id) {
-            eprintln!("No se pudo anotar el ultimo uso: {e}");
+            eprintln!("No se pudo anotar el ultimo uso: {e:?}");
         }
         Ok(Apertura::Abierta)
     }
 
+    /// Pide al navegador que cierre las ventanas de la sesion.
+    pub fn cerrar(&self, id: &str) {
+        if let Some(a) = tomar(&self.abiertas).get(id) {
+            launcher::cerrar(a.pid);
+        }
+    }
+
+    /// Comprueba las ventanas. Devuelve si cambio el conjunto de sesiones abiertas.
+    pub fn refrescar(&self) -> bool {
+        let mut activas = Vec::new();
+        for (id, a) in tomar(&self.abiertas).iter_mut() {
+            a.vista |= launcher::tiene_ventana(a.pid);
+            if a.activa() {
+                activas.push(id.clone());
+            }
+        }
+        activas.sort();
+        let mut ultimas = tomar(&self.ultimas);
+        let cambio = *ultimas != activas;
+        *ultimas = activas;
+        cambio
+    }
+
+    /// Id y proceso de cada sesion abierta.
+    pub fn abiertas(&self) -> Vec<(String, u32)> {
+        tomar(&self.abiertas)
+            .iter()
+            .map(|(id, a)| (id.clone(), a.pid))
+            .collect()
+    }
+
+    pub fn marcar_encogida(&self, id: &str, encogida: bool) {
+        let Ok(sesion) = self.sesion(id) else { return };
+        let marca = self.carpeta(&sesion).join(ENCOGIDA);
+        let _ = if encogida {
+            std::fs::write(marca, "")
+        } else {
+            std::fs::remove_file(marca)
+        };
+    }
+
     /// Borra cookies, cuentas e historial, pero conserva la sesion en la lista.
-    pub fn vaciar(self: &Arc<Self>, id: &str) -> Result<(), String> {
+    pub fn vaciar(self: &Arc<Self>, id: &str) -> Result<(), Falla> {
+        self.esperar_apagado(id);
         let _op = tomar(&self.operacion);
         self.borrar_datos(&self.sesion(id)?)
     }
 
-    pub fn eliminar(self: &Arc<Self>, id: &str) -> Result<(), String> {
+    pub fn eliminar(self: &Arc<Self>, id: &str) -> Result<(), Falla> {
+        self.esperar_apagado(id);
         let _op = tomar(&self.operacion);
         self.borrar_datos(&self.sesion(id)?)?;
         tomar(&self.almacen).quitar(id)
     }
 
-    fn borrar_datos(self: &Arc<Self>, sesion: &Sesion) -> Result<(), String> {
+    /// Tras cerrar su ultima ventana, el navegador puede tardar unos segundos en terminar.
+    /// Mientras tanto no se deben borrar sus datos ni pedirle ventanas nuevas: las ignoraria.
+    /// Espera sin bloquear las demas sesiones.
+    fn esperar_apagado(&self, id: &str) {
+        let inicio = Instant::now();
+        while inicio.elapsed() < ESPERA_CIERRE
+            && tomar(&self.abiertas).get(id).is_some_and(|a| !a.activa())
+        {
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    fn borrar_datos(self: &Arc<Self>, sesion: &Sesion) -> Result<(), Falla> {
         if self.pid(sesion)?.is_some() {
-            return Err(format!(
-                "Cierra la sesión «{}» antes de borrar sus datos.",
-                sesion.nombre
-            ));
+            return Err(falla("abierta", &sesion.nombre));
         }
         cleanup::borrar(&self.base, grupo(sesion), &sesion.id, ESPERA_BORRADO)
     }
 
     /// PID del navegador de la sesion. Si no se conocia, lo busca en el sistema.
-    fn pid(self: &Arc<Self>, sesion: &Sesion) -> Result<Option<u32>, String> {
+    fn pid(self: &Arc<Self>, sesion: &Sesion) -> Result<Option<u32>, Falla> {
         if let Some(a) = tomar(&self.abiertas).get(&sesion.id) {
             return Ok(Some(a.pid));
         }
@@ -195,6 +277,7 @@ impl Motor {
             Abierta {
                 pid,
                 desde: Instant::now(),
+                vista: false,
             },
         );
         let (motor, sesion) = (Arc::clone(self), sesion.clone());
@@ -225,7 +308,7 @@ mod pruebas {
     use crate::browsers::Navegador;
     use std::sync::mpsc;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        IsIconic, PostMessageW, ShowWindow, SW_MINIMIZE, WM_CLOSE,
+        IsIconic, PostMessageW, ShowWindow, SW_HIDE, SW_MINIMIZE, WM_CLOSE,
     };
 
     fn datos(navegador: Navegador) -> DatosSesion {
@@ -291,6 +374,12 @@ mod pruebas {
         assert!(otro.listar()[0].abierta);
         assert_eq!(otro.pid(&s), Ok(Some(pid)));
 
+        // Si la app murio minimizada con el mosaico, sus ventanas quedan ocultas: se rescatan.
+        unsafe { ShowWindow(launcher::ventanas(pid)[0], SW_HIDE) };
+        hasta("ocultar", || launcher::ventanas(pid).is_empty());
+        Motor::iniciar(dir.path(), |_| {}).unwrap();
+        hasta("rescatar", || launcher::ventanas(pid).len() == 1);
+
         // Enfocar restaura la ventana minimizada y no crea otra.
         let v = launcher::ventanas(pid)[0];
         unsafe { ShowWindow(v, SW_MINIMIZE) };
@@ -302,7 +391,7 @@ mod pruebas {
         assert_eq!(m.abrir(&s.id, true).unwrap(), Apertura::Abierta);
         hasta("segunda ventana", || launcher::ventanas(pid).len() == 2);
 
-        assert!(m.eliminar(&s.id).unwrap_err().contains("Cierra la sesión"));
+        assert!(m.eliminar(&s.id).unwrap_err().codigo == "abierta");
         assert!(carpeta.exists());
 
         hasta("cerrar", || {

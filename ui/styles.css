@@ -19,14 +19,13 @@ body {
   margin: 0;
   height: 100vh;
   display: flex;
-  flex-direction: column;
   background: var(--fondo);
   color: var(--texto);
   font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", sans-serif;
   user-select: none;
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 
 input:not([type="radio"]) {
@@ -51,6 +50,7 @@ button:hover { background: var(--realce); }
 .principal:hover { --base-hover: var(--acento); }
 .destructivo:hover { --base-hover: var(--peligro); }
 
+#lateral { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 header { display: flex; gap: 8px; padding: 12px; }
 main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
 
@@ -86,7 +86,7 @@ main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
 .mas { flex: none; width: 34px; height: 34px; margin-right: 6px; padding: 0; border-radius: 6px; font-size: 18px; line-height: 1; color: var(--suave); }
 .mas:hover, .mas[aria-expanded="true"] { background: var(--borde); color: var(--texto); }
 
-#vacio { margin: 48px 24px; text-align: center; color: var(--suave); }
+.vacio { margin: 48px 24px; text-align: center; color: var(--suave); }
 
 #aviso {
   margin: 0 12px 12px;
@@ -95,6 +95,25 @@ main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
   border: 1px solid var(--peligro);
   border-radius: 8px;
 }
+
+footer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--borde); }
+#ver-mosaico { flex: 1; }
+select { padding: 6px 8px; background: var(--panel); border: 1px solid var(--borde); border-radius: 6px; }
+
+/* Con mosaico, los navegadores tapan todo lo que haya a la derecha: menus y cuadros van en el lateral. */
+.con-mosaico #lateral { flex: none; width: 300px; border-right: 1px solid var(--borde); }
+.con-mosaico dialog { width: 284px; margin-left: 8px; }
+#mosaico { flex: 1; min-width: 0; position: relative; padding: 6px; }
+#casillas { height: 100%; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+.casilla { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 6px; overflow: hidden; }
+.casilla.ampliada { position: absolute; inset: 6px; z-index: 1; }
+.barra { flex: none; height: 28px; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 10px; background: var(--color); color: #fff; }
+.barra .nombre { flex: 1; font-size: 13px; }
+.barra button { width: 26px; height: 24px; padding: 0; border: 0; background: none; font-size: 14px; line-height: 1; }
+.barra button:hover { background: rgb(255 255 255 / .22); }
+.barra button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+.hueco { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--suave); }
+#mosaico > .vacio { position: absolute; inset: 40% 0 auto; margin: 0; }
 
 #menu {
   position: fixed;
@@ -142,7 +161,7 @@ fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 #colores input:checked { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--texto); }
 #colores input:focus-visible { outline-offset: 5px; }
 
-#navegadores { display: flex; gap: 18px; }
+#navegadores { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 #navegadores label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
 #navegadores input { margin: 0; accent-color: var(--acento); }
 #nota-navegador { margin-top: 5px; }
@@ -152,5 +171,5 @@ fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 #confirmar .botones { margin-top: 18px; }
 
 @media (forced-colors: active) {
-  .ficha, #colores input { forced-color-adjust: none; }
+  .ficha, .barra, #colores input { forced-color-adjust: none; }
 }

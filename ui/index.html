@@ -1,53 +1,68 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MultiSesion-Net</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="idiomas.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header>
-    <input id="buscar" type="search" placeholder="Buscar sesión" aria-label="Buscar sesión" autocomplete="off" spellcheck="false" autofocus>
-    <button id="nueva" class="principal" title="Nueva sesión (Ctrl+N)">Nueva</button>
-  </header>
+  <div id="lateral">
+    <header>
+      <input id="buscar" type="search" data-t-placeholder="buscar" data-t-aria-label="buscar" autocomplete="off" spellcheck="false" autofocus>
+      <button id="nueva" class="principal" data-t="nueva" data-t-title="nueva_ayuda"></button>
+    </header>
+    <main>
+      <ul id="lista" data-t-aria-label="sesiones"></ul>
+      <p id="vacio" class="vacio" hidden></p>
+    </main>
+    <div id="aviso" role="alert" hidden></div>
+    <footer>
+      <button id="ver-mosaico"></button>
+      <select id="idioma" data-t-aria-label="idioma">
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+    </footer>
+  </div>
 
-  <main>
-    <ul id="lista" aria-label="Sesiones"></ul>
-    <p id="vacio" hidden></p>
-  </main>
-
-  <div id="aviso" role="alert" hidden></div>
+  <section id="mosaico" data-t-aria-label="mosaico" hidden>
+    <div id="casillas"></div>
+    <p id="mosaico-vacio" class="vacio" data-t="mosaico_vacio"></p>
+  </section>
 
   <div id="menu" popover role="menu">
-    <button role="menuitem" data-accion="ventana">Nueva ventana</button>
-    <button role="menuitem" data-accion="editar">Editar</button>
-    <button role="menuitem" data-accion="duplicar">Duplicar configuración</button>
+    <button role="menuitem" data-accion="ventana" data-t="menu_ventana"></button>
+    <button role="menuitem" data-accion="cerrar" data-t="menu_cerrar"></button>
     <hr>
-    <button role="menuitem" data-accion="vaciar">Vaciar datos…</button>
-    <button role="menuitem" data-accion="eliminar" class="peligro">Eliminar…</button>
+    <button role="menuitem" data-accion="editar" data-t="menu_editar"></button>
+    <button role="menuitem" data-accion="duplicar" data-t="menu_duplicar"></button>
+    <hr>
+    <button role="menuitem" data-accion="vaciar" data-t="menu_vaciar"></button>
+    <button role="menuitem" data-accion="eliminar" class="peligro" data-t="menu_eliminar"></button>
   </div>
 
   <dialog id="formulario" aria-labelledby="titulo-formulario">
     <form method="dialog" novalidate>
       <h2 id="titulo-formulario"></h2>
-      <label for="nombre">Nombre</label>
-      <input id="nombre" name="nombre" maxlength="60" autocomplete="off" placeholder="Trabajo">
+      <label for="nombre" data-t="nombre"></label>
+      <input id="nombre" name="nombre" maxlength="60" autocomplete="off" data-t-placeholder="nombre_ejemplo">
       <fieldset>
-        <legend>Color</legend>
+        <legend data-t="color"></legend>
         <div id="colores"></div>
       </fieldset>
-      <fieldset id="grupo-navegador">
-        <legend>Navegador</legend>
+      <fieldset>
+        <legend data-t="navegador"></legend>
         <div id="navegadores"></div>
-        <p id="nota-navegador" class="nota" hidden>Para cambiarlo, primero vacía los datos de la sesión.</p>
+        <p id="nota-navegador" class="nota"></p>
       </fieldset>
-      <label for="url">Página inicial <span class="nota">(opcional)</span></label>
+      <label for="url"><span data-t="pagina"></span> <span class="nota" data-t="opcional"></span></label>
       <input id="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="mail.google.com">
       <p id="error-formulario" class="error" role="alert"></p>
       <div class="botones">
-        <button type="button" data-cerrar>Cancelar</button>
+        <button type="button" data-cerrar data-t="cancelar"></button>
         <button type="submit" class="principal" id="guardar"></button>
       </div>
     </form>
@@ -58,7 +73,7 @@
       <h2 id="titulo-confirmar"></h2>
       <p id="texto-confirmar"></p>
       <div class="botones">
-        <button value="no" autofocus>Cancelar</button>
+        <button value="no" autofocus data-t="cancelar"></button>
         <button value="si" class="destructivo" id="aceptar"></button>
       </div>
     </form>
