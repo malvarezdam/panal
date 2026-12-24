@@ -1,5 +1,5 @@
 // Fase 0: valida aislamiento, persistencia, cierre, identificacion visual y RAM.
-// Uso: node pruebas/fase0.mjs <aislamiento|visual|ventanas|ram> <chrome|edge>
+// Uso: node pruebas/fase0.mjs <aislamiento|visual|ventanas|ram> <brave|chrome|edge>
 // Usa solo carpetas propias dentro de TEMP (o de FASE0_DIR) y las borra al terminar.
 import { spawn, execFile, execFileSync } from 'node:child_process';
 import http from 'node:http';
@@ -10,12 +10,13 @@ import { promisify } from 'node:util';
 
 const [modo, navegador] = process.argv.slice(2);
 const RUTAS = {
+  brave: 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
   chrome: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   edge: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
 };
 const exe = RUTAS[navegador];
 if (!exe || !['aislamiento', 'visual', 'ventanas', 'ram'].includes(modo)) {
-  console.error('Uso: node fase0.mjs <aislamiento|visual|ventanas|ram> <chrome|edge>');
+  console.error('Uso: node fase0.mjs <aislamiento|visual|ventanas|ram> <brave|chrome|edge>');
   process.exit(2);
 }
 const raiz = fs.mkdtempSync(path.join(process.env.FASE0_DIR ?? os.tmpdir(), 'msn-fase0-'));

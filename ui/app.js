@@ -305,7 +305,7 @@ function abrirFormulario(s = null) {
   }));
   $('nota-navegador').textContent = s?.con_datos
     ? t('navegador_nota')
-    : navegadores.length > 1 ? t('navegador_consejo', NAVEGADORES[navegadores[0]]) : '';
+    : navegadores.length > 1 ? t(`consejo_${navegadores[0]}`) : '';
   $('titulo-formulario').textContent = t(s ? 'editar_sesion' : 'nueva_sesion');
   $('guardar').textContent = t(s ? 'guardar' : 'crear');
   $('nombre').value = s?.nombre ?? '';

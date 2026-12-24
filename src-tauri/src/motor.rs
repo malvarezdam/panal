@@ -411,6 +411,12 @@ mod pruebas {
 
     #[test]
     #[ignore = "abre ventanas reales"]
+    fn ciclo_completo_brave() {
+        ciclo(Navegador::Brave);
+    }
+
+    #[test]
+    #[ignore = "abre ventanas reales"]
     fn ciclo_completo_chrome() {
         ciclo(Navegador::Chrome);
     }

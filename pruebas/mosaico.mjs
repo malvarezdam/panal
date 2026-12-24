@@ -31,7 +31,7 @@ $b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); [Drawing.Graphics]
 $c = New-Object Drawing.Bitmap $b, ([int]($b.Width * .6)), ([int]($b.Height * .6)); $c.Save('${path.join(capturas, `mosaico-${nombre}.png`)}') }`));
 
 await probar(async () => {
-  const ids = await js(`(async () => { const ids = []; for (let i = 0; i < ${N}; i++) { const s = await __TAURI__.core.invoke('crear_sesion', { datos: { nombre: 'Cuenta ' + (i + 1), color: COLORES[i % COLORES.length], navegador: i === 1 ? 'edge' : 'chrome', url_inicial: 'https://es.wikipedia.org/wiki/Chile' } }); ids.push(s.id); } await recargar(); return ids; })()`);
+  const ids = await js(`(async () => { const ids = []; for (let i = 0; i < ${N}; i++) { const s = await __TAURI__.core.invoke('crear_sesion', { datos: { nombre: 'Cuenta ' + (i + 1), color: COLORES[i % COLORES.length], navegador: ['chrome', 'edge', ...(instalados.some((x) => x.navegador === 'brave') ? ['brave'] : [])][i] ?? 'chrome', url_inicial: 'https://es.wikipedia.org/wiki/Chile' } }); ids.push(s.id); } await recargar(); return ids; })()`);
   await clic('#ver-mosaico');
   await espera(500);
   comprobar('Mosaico vacio explicado', await js(`!document.getElementById('mosaico-vacio').hidden`));
@@ -42,7 +42,7 @@ await probar(async () => {
   // Un navegador recien instalado puede reiniciarse al arrancar: se espera a que cada sesion tenga su ventana.
   let pids = [];
   for (let i = 0; i < 20; i++) {
-    pids = (await ps(`$t = Get-CimInstance Win32_Process -Filter "Name='chrome.exe' or Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${path.basename(base)}*' -and $_.CommandLine -notlike '*--type=*' }
+    pids = (await ps(`$t = Get-CimInstance Win32_Process -Filter "Name='brave.exe' or Name='chrome.exe' or Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${path.basename(base)}*' -and $_.CommandLine -notlike '*--type=*' }
 foreach ($id in ${ids.map((id) => `'${id}'`).join(',')}) { "$(@($t | Where-Object { $_.CommandLine -like "*$id*" -and @([V]::Ver($_.ProcessId)).Count })[0].ProcessId)" }`)).split(/\r?\n/).map(Number);
     if (pids.length === N && pids.every(Boolean)) break;
     await espera(1000);

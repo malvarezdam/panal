@@ -1,5 +1,5 @@
-// Mide RAM, CPU e internet de N sesiones recien creadas con las mismas paginas.
-// Uso: node pruebas/consumo.mjs [N] [variante,variante...]   (variantes: chrome, edge, chrome-ahorro, edge-ahorro)
+// Mide RAM, CPU e internet de N sesiones con las mismas paginas, recien creadas y al reabrirlas.
+// Uso: node pruebas/consumo.mjs [N] [variante,variante...]   (brave, chrome o edge; con «-ahorro», como los abre la app)
 // El trafico se cuenta en un proxy local; las carpetas de datos se borran al terminar.
 import { spawn, execFileSync } from 'node:child_process';
 import http from 'node:http';
@@ -12,6 +12,7 @@ const N = Number(process.argv[2] ?? 4);
 const pedidas = (process.argv[3] ?? 'chrome,edge').split(',');
 const PAGINAS = ['https://es.wikipedia.org/wiki/Chile', 'https://www.bbc.com/mundo'];
 const EXE = {
+  brave: 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
   chrome: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   edge: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
 };
@@ -49,25 +50,27 @@ function medir(pids) {
 
 for (const v of pedidas) {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'msn-consumo-'));
-  bytes = 0; porHost = {};
   const [nav, ahorro] = v.split('-');
-  const hijos = [];
-  for (let i = 0; i < N; i++) {
-    hijos.push(spawn(EXE[nav], [`--user-data-dir=${path.join(raiz, String(i))}`, '--no-first-run', '--no-default-browser-check',
-      '--disable-background-mode', '--window-size=640,480', `--proxy-server=127.0.0.1:${proxy.address().port}`,
-      `--disable-features=msImplicitSignin${ahorro ? `,${AHORRO}` : ''}`, ...PAGINAS], { stdio: 'ignore' }));
-    await espera(700);
+  for (const vez of ['nueva', 'reabierta']) {
+    bytes = 0; porHost = {};
+    const hijos = [];
+    for (let i = 0; i < N; i++) {
+      hijos.push(spawn(EXE[nav], [`--user-data-dir=${path.join(raiz, String(i))}`, '--no-first-run', '--no-default-browser-check',
+        '--disable-background-mode', '--window-size=640,480', `--proxy-server=127.0.0.1:${proxy.address().port}`,
+        `--disable-features=msImplicitSignin${ahorro ? `,${AHORRO}` : ''}`, ...PAGINAS], { stdio: 'ignore' }));
+      await espera(700);
+    }
+    await espera(22000);
+    const a = medir(hijos.map((h) => h.pid));
+    await espera(8000);
+    const b = medir(hijos.map((h) => h.pid));
+    const web = Object.entries(porHost).filter(([h]) => /wikipedia|wikimedia|bbc|bbci/.test(h)).reduce((s, [, n]) => s + n, 0);
+    console.log(`${v.padEnd(14)} ${vez.padEnd(9)} por sesion: RAM ${Math.round(b.mb / N)} MB | CPU carga ${(a.cpu / N).toFixed(1)} s, reposo ${((b.cpu - a.cpu) / 8 * 100 / N).toFixed(1)} % de un nucleo | internet ${(bytes / N / 1048576).toFixed(1)} MB (paginas ${(web / N / 1048576).toFixed(1)}) | procesos ${Math.round(b.procesos / N)}`);
+    console.log('   mayores:', Object.entries(porHost).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([h, n]) => `${h} ${(n / 1048576).toFixed(1)}`).join(', '));
+    for (const h of hijos) try { execFileSync('taskkill', ['/PID', String(h.pid)], { stdio: 'ignore' }); } catch {}
+    await espera(2500);
+    for (const h of hijos) if (h.exitCode === null) try { execFileSync('taskkill', ['/PID', String(h.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
   }
-  await espera(22000);
-  const a = medir(hijos.map((h) => h.pid));
-  await espera(8000);
-  const b = medir(hijos.map((h) => h.pid));
-  const web = Object.entries(porHost).filter(([h]) => /wikipedia|wikimedia|bbc|bbci/.test(h)).reduce((s, [, n]) => s + n, 0);
-  console.log(`${v.padEnd(14)} por sesion: RAM ${Math.round(b.mb / N)} MB | CPU carga ${(a.cpu / N).toFixed(1)} s, reposo ${((b.cpu - a.cpu) / 8 * 100 / N).toFixed(1)} % de un nucleo | internet ${(bytes / N / 1048576).toFixed(1)} MB (paginas ${(web / N / 1048576).toFixed(1)}) | procesos ${Math.round(b.procesos / N)}`);
-  console.log('   mayores:', Object.entries(porHost).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([h, n]) => `${h} ${(n / 1048576).toFixed(1)}`).join(', '));
-  for (const h of hijos) try { execFileSync('taskkill', ['/PID', String(h.pid)], { stdio: 'ignore' }); } catch {}
-  await espera(2500);
-  for (const h of hijos) if (h.exitCode === null) try { execFileSync('taskkill', ['/PID', String(h.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
   fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 });
 }
 process.exit(0);

@@ -20,7 +20,8 @@ pub struct Instalado {
 }
 
 impl Navegador {
-    /// De menor a mayor consumo con muchas sesiones; el primero instalado es el recomendado.
+    /// Orden de preferencia para muchas sesiones, segun `pruebas/consumo.mjs`: Brave es el que
+    /// menos RAM y CPU usa. El primero instalado es el recomendado.
     pub const TODOS: [Navegador; 3] = [Navegador::Brave, Navegador::Chrome, Navegador::Edge];
 
     pub fn nombre(self) -> &'static str {

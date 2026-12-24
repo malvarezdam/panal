@@ -60,7 +60,12 @@ fn argumentos(
     if nueva_ventana {
         args.push("--new-window".into());
     }
-    args.extend(sesion.url_inicial.as_ref().map(OsString::from));
+    // Brave recupera las pestanas anteriores al abrir: repetir la pagina inicial las acumularia.
+    let recupera =
+        sesion.navegador == Navegador::Brave && !nueva_ventana && datos.join("Default").exists();
+    if !recupera {
+        args.extend(sesion.url_inicial.as_ref().map(OsString::from));
+    }
     args
 }
 
@@ -331,6 +336,30 @@ mod pruebas {
             1
         );
         assert!(edge.contains(&"--window-size=1200,850".to_string()));
+    }
+
+    #[test]
+    fn brave_no_repite_la_pagina_inicial() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut sesion = Sesion {
+            id: String::new(),
+            nombre: "x".into(),
+            color: "#000000".into(),
+            navegador: Navegador::Brave,
+            url_inicial: Some("https://example.com/".into()),
+            temporal: false,
+            creada: 0,
+            ultimo_uso: None,
+        };
+        let lleva_url = |s: &Sesion, nueva| {
+            argumentos(s, dir.path(), nueva, false).contains(&"https://example.com/".into())
+        };
+        assert!(lleva_url(&sesion, false), "primera apertura");
+        std::fs::create_dir(dir.path().join("Default")).unwrap();
+        assert!(!lleva_url(&sesion, false), "reapertura");
+        assert!(lleva_url(&sesion, true), "ventana nueva");
+        sesion.navegador = Navegador::Chrome;
+        assert!(lleva_url(&sesion, false), "Chrome no recupera pestanas");
     }
 
     #[test]

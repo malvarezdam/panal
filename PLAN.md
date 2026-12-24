@@ -177,7 +177,7 @@ Añadida a petición del usuario el 23-12-2026.
 | 3b.1 | Mosaico de sesiones | «Ver en mosaico» reparte la app entre las sesiones abiertas, con la lista a la izquierda. Se puede ampliar una, cerrarla o volver a la lista. |
 | 3b.2 | Inglés y español | Todos los textos están en `ui/idiomas.js`. Rust devuelve códigos de error (`error.rs`) que traduce la interfaz. El instalador usará los mismos dos idiomas. |
 | 3b.3 | Menos consumo | Se evita que cada sesión nueva de Chrome descargue sus modelos de IA. |
-| 3b.4 | Brave | Se detecta si está instalado y pasa a ser el recomendado. **Sin probar: no está instalado en este equipo.** |
+| 3b.4 | Brave | Se detecta si está instalado y es el recomendado. Probado en aislamiento, ciclo completo y mosaico. |
 
 **Cómo funciona el mosaico (`mosaico.rs`):** son las ventanas reales de cada navegador, colocadas sobre las casillas. La app es su «dueña», así que quedan por encima de ella y se ocultan al minimizarla. Se descartó incrustar WebView2 porque Google bloquea el inicio de sesión en navegadores embebidos y no servirían las sesiones ya creadas.
 
@@ -185,16 +185,17 @@ Añadida a petición del usuario el 23-12-2026.
 - Si la app muere, los navegadores siguen abiertos; si estaba minimizada quedan ocultos y se recuperan al volver a abrirla.
 - Una sesión cuenta como abierta mientras tenga ventana, aunque el navegador tarde en terminar.
 
-**Consumo por sesión nueva** (`node pruebas/consumo.mjs`, 3 sesiones con dos páginas, una o dos mediciones por variante):
+**Consumo por sesión** (`node pruebas/consumo.mjs`, 3 sesiones con dos páginas, tal como las abre la app; 24-12-2026):
 
-| Navegador | RAM reservada | Internet inicial |
-|---|---|---|
-| Chrome sin ajustes | 767 MB | 42,8 MB |
-| **Chrome como lo abre la app** | 744-759 MB | **6,5-7,0 MB** |
-| Edge sin ajustes | 744 MB | 12,5 MB |
-| Edge como lo abre la app | 640 MB | 18,8 MB |
+| Navegador | RAM reservada, nueva | RAM reservada, reabierta | CPU al cargar, nueva | Internet, nueva | Internet, reabierta |
+|---|---|---|---|---|---|
+| **Brave 159** | 512-515 MB | 466 MB | 11-12 s | 37,0 MB | 2,8 MB |
+| Chrome 159 | 730-775 MB | 626 MB | 17 s | 6,8-7,1 MB | 1,9 MB |
+| Edge 159 | 647-675 MB | 688 MB | 15-16 s | 18,8-18,9 MB | 1,5 MB |
 
-Las páginas ocupaban 2,6 MB en todos los casos; el resto son descargas propias del navegador, que varían entre mediciones.
+Tres mediciones de sesiones nuevas y una de reabiertas. Sin los ajustes de la app, Chrome descargaba 42,8 MB por sesión nueva. Los 37 MB de Brave son sobre todo sus componentes, y se descargan una vez por sesión. **Recomendado para muchas sesiones: Brave**, porque la RAM es lo que limita cuántas caben; Chrome si importa más el gasto al crear sesiones.
+
+**Particularidades de Brave:** ignora `--window-name`, así que la barra de tareas muestra el título de la página (el color y el mosaico sí funcionan). Recupera las pestañas al abrir, por lo que la app solo le pasa la página inicial la primera vez. Pregunta antes de cerrar una ventana con varias pestañas.
 
 - **Pruebas:** `node pruebas/interfaz.mjs` y `node pruebas/mosaico.mjs [carpeta de capturas] [sesiones]`.
 

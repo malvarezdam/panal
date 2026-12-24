@@ -12,6 +12,8 @@ await probar(async () => {
   await tecla('n', 2);
   await clic('#guardar');
   comprobar('Exige un nombre', (await js(`document.getElementById('error-formulario').textContent`)).includes('nombre'));
+  await clic('#navegadores [value=chrome]');
+  await clic('#nombre');
   await escribir('Trabajo ñandú');
   comprobar('El error desaparece al escribir', (await js(`document.getElementById('error-formulario').textContent`)) === '');
   await captura('formulario');
@@ -22,7 +24,7 @@ await probar(async () => {
   await clic('#nueva');
   await escribir('<b>Personal</b>');
   await clic('#colores input:nth-child(2)');
-  await clic('#navegadores label:nth-child(2)');
+  await clic('#navegadores [value=edge]');
   await clic('#url');
   await escribir('file:///C:/');
   await clic('#guardar');

@@ -66,7 +66,7 @@ export async function ps(accion) {
 /** Proceso principal de una sesion. Espera si aun convive con otro que se esta apagando. */
 export async function pidDe(id) {
   for (let i = 0; i < 30; i++) {
-    const pids = (await ps(`(Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'chrome.exe','msedge.exe' -and $_.CommandLine -like '*${id}*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId`)).split(/\s+/).filter(Boolean);
+    const pids = (await ps(`(Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'brave.exe','chrome.exe','msedge.exe' -and $_.CommandLine -like '*${id}*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId`)).split(/\s+/).filter(Boolean);
     if (pids.length === 1) return Number(pids[0]);
     await espera(500);
   }
@@ -142,7 +142,7 @@ export async function probar(cuerpo) {
   } finally {
     app.kill();
     // Solo procesos cuya carpeta de datos es la de esta prueba.
-    await ps(`Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'chrome.exe','msedge.exe' -and $_.CommandLine -like '*${path.basename(base)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`);
+    await ps(`Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'brave.exe','chrome.exe','msedge.exe' -and $_.CommandLine -like '*${path.basename(base)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`);
     await espera(1000);
     try { fs.rmSync(base, { recursive: true, maxRetries: 20, retryDelay: 300 }); } catch (e) { console.log('AVISO: quedo', base, e.code); }
     consola.kill();
