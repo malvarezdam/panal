@@ -17,8 +17,12 @@ let editando = null; // sesion del formulario; null si es nueva
 /* ---------- Lista ---------- */
 
 async function recargar() {
-  sesiones = await invoke('listar_sesiones');
-  pintar();
+  const nuevas = await invoke('listar_sesiones');
+  // Redibujar sin cambios perderia un clic en curso: al pulsar en la app desde otra
+  // ventana, esta recibe el foco (y recarga) entre que el boton baja y sube.
+  const iguales = JSON.stringify(nuevas) === JSON.stringify(sesiones);
+  sesiones = nuevas;
+  if (!iguales || !$('lista').children.length) pintar();
 }
 
 const sinTildes = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

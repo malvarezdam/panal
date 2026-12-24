@@ -161,6 +161,7 @@ Fase completada: primera versión útil.
 
 - Prueba de la interfaz en la app real: `node pruebas/interfaz.mjs` (compilar antes con `cargo tauri build --debug --no-bundle`).
 - Un clic pone la ventana delante de las demás y no abre otra (pendiente de la Fase 2, ya comprobado).
+- Corregido durante las pruebas: al pulsar en la app desde otra ventana se perdían 9 de 20 clics, porque la lista se redibujaba a mitad del clic. Tras el arreglo, 150 de 150 correctos en las tres últimas tandas. En una tanda intermedia se perdieron 8 de 40 sin causa confirmada; si vuelve a notarse, revisar aquí.
 - El nombre de la sesión sustituye al título de la página en la barra de tareas. El color se aplica en cada apertura, por lo que reemplaza cualquier tema que se elija dentro de la sesión.
 - **Atajos:** escribir para buscar, flechas para moverse, Enter para abrir, Ctrl+N para crear y Esc para limpiar la búsqueda.
 - **Versión para uso diario:** `cargo tauri build --no-bundle` la genera en `C:/Dev/cargo-target/multisesion/release/multisesion-net.exe`.

@@ -28,6 +28,10 @@ public class V { public struct R { public int L,T,Ri,B; } delegate bool F(IntPtr
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+// Una tecla sin asignar da permiso para cambiar la ventana activa.
+public static bool Traer(IntPtr h) { keybd_event(0xE8, 0, 0, IntPtr.Zero); keybd_event(0xE8, 0, 2, IntPtr.Zero); return SetForegroundWindow(h); }
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr d, uint f);
@@ -160,7 +164,7 @@ $c = $b.Clone((New-Object Drawing.Rectangle 0, 0, ([Math]::Min(900, $b.Width)), 
   }
 
   // Enfocar: la app esta delante, como cuando el usuario hace clic en ella.
-  ps(`[void](New-Object -ComObject WScript.Shell).AppActivate(${app.pid})`);
+  ps(`[void][V]::Traer(@([V]::Ver(${app.pid}))[0])`);
   await espera(500);
   if (delante() === app.pid) {
     await clic('.fila:nth-child(3) .abrir');

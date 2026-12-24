@@ -10,6 +10,7 @@ use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows_sys::Win32::System::Threading::{
     OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
 };
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{keybd_event, KEYEVENTF_KEYUP};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetClassNameW, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId,
     IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, GW_OWNER, SW_RESTORE,
@@ -197,8 +198,14 @@ pub fn enfocar(pid: u32) -> bool {
         if IsIconic(h) != 0 {
             ShowWindow(h, SW_RESTORE);
         }
-        // Si Windows no permite robar el foco, el icono parpadea en la barra de tareas.
-        SetForegroundWindow(h);
+        if SetForegroundWindow(h) == 0 {
+            // Windows solo cede el primer plano a quien genero la ultima entrada:
+            // una tecla sin asignar cuenta como tal y no tiene ningun efecto.
+            const SIN_ASIGNAR: u8 = 0xE8;
+            keybd_event(SIN_ASIGNAR, 0, 0, 0);
+            keybd_event(SIN_ASIGNAR, 0, KEYEVENTF_KEYUP, 0);
+            SetForegroundWindow(h);
+        }
     }
     true
 }
