@@ -1,7 +1,7 @@
 // Prueba el mosaico en la app real con varias sesiones a la vez.
 // Uso: node pruebas/mosaico.mjs [carpeta para las capturas] [numero de sesiones]
 import path from 'node:path';
-import { app, base, captura, capturas, clic, comprobar, delante, espera, hasta, js, pidDe, probar, ps, tecla } from './comun.mjs';
+import { app, base, clic, comprobar, delante, espera, hasta, js, pantalla, pidDe, probar, ps } from './comun.mjs';
 
 const N = Number(process.argv[3] ?? 10);
 
@@ -25,11 +25,6 @@ async function encajan(que, ids, pids, ms = 8000) {
   do { await espera(300); d = await descuadre(ids, pids); } while (d > 2 && Date.now() - t < ms);
   comprobar(que, d <= 2, `(descuadre maximo ${d} px)`);
 }
-const pantalla = async (nombre) => capturas && (await ps(`[void][V]::SetProcessDPIAware(); $h = [V]::App(${app.pid}); [void][V]::Traer($h); Start-Sleep -m 700
-$f = [V]::Pid([V]::GetForegroundWindow()); if ($f -eq ${app.pid}) { $r = New-Object V+R; [void][V]::GetWindowRect($h, [ref]$r)
-$b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); [Drawing.Graphics]::FromImage($b).CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
-$c = New-Object Drawing.Bitmap $b, ([int]($b.Width * .6)), ([int]($b.Height * .6)); $c.Save('${path.join(capturas, `mosaico-${nombre}.png`)}') }`));
-
 await probar(async () => {
   const ids = await js(`(async () => { const ids = []; for (let i = 0; i < ${N}; i++) { const s = await __TAURI__.core.invoke('crear_sesion', { datos: { nombre: 'Cuenta ' + (i + 1), color: COLORES[i % COLORES.length], navegador: ['chrome', 'edge', ...(instalados.some((x) => x.navegador === 'brave') ? ['brave'] : [])][i] ?? 'chrome', url_inicial: 'https://es.wikipedia.org/wiki/Chile' } }); ids.push(s.id); } await recargar(); return ids; })()`);
   await clic('#ver-mosaico');
@@ -72,7 +67,7 @@ foreach ($id in ${ids.map((id) => `'${id}'`).join(',')}) { "$(@($t | Where-Objec
   await encajan('Vuelven al restaurarla', ids, pids);
 
   if ((await delante()) !== app.pid) (await ps(`[void][V]::Traer([V]::App(${app.pid}))`));
-  await clic('.fila:nth-child(4) .abrir');
+  await clic(':nth-child(4 of .fila) .abrir');
   await espera(800);
   comprobar('Elegir en la lista activa su casilla', (await delante()) === pids[3]);
 

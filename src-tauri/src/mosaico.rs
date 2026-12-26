@@ -3,8 +3,11 @@
 //! La app pasa a ser «duena» de cada ventana: Windows las mantiene por encima de ella y
 //! las oculta al minimizarla, pero siguen siendo ventanas normales del navegador. Si la
 //! app se cierra de golpe, los navegadores continuan abiertos.
+//!
+//! Con muchas sesiones no cabrian ni sus barras. Entonces cada ventana conserva un tamano
+//! util fuera de la pantalla y Windows dibuja en la casilla una copia reducida y en vivo.
 
-use crate::launcher;
+use crate::launcher::{self, Foto};
 use crate::motor::Motor;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -12,7 +15,11 @@ use std::sync::{Mutex, MutexGuard, TryLockError};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
-use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
+use windows_sys::Win32::Graphics::Dwm::{
+    DwmGetWindowAttribute, DwmRegisterThumbnail, DwmUnregisterThumbnail,
+    DwmUpdateThumbnailProperties, DWMWA_EXTENDED_FRAME_BOUNDS, DWM_THUMBNAIL_PROPERTIES,
+    DWM_TNP_RECTDESTINATION, DWM_TNP_VISIBLE,
+};
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -22,7 +29,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SW_SHOWNA, SW_SHOWNOACTIVATE, WS_CAPTION,
 };
 
-/// Zona de la app reservada a una sesion, en pixeles fisicos.
+/// Lugar de las ventanas que no se ven directamente. Windows no admite mucho mas de 32000.
+const FUERA: i32 = -20000;
+/// Ancho minimo de una ventana mostrada en miniatura, en pixeles fisicos.
+const ANCHO_MINIATURA: i32 = 960;
+
+/// Zona de la app reservada a una sesion, en pixeles fisicos. Con ancho 0 no se muestra.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Casilla {
     pub id: String,
@@ -36,6 +48,52 @@ struct Tomada {
     ventana: isize,
     /// Donde estaba antes, para devolverla a su sitio.
     original: RECT,
+    miniatura: Option<Miniatura>,
+}
+
+/// Copia en vivo de una ventana, dibujada por Windows sobre la app.
+struct Miniatura {
+    copia: isize,
+    zona: [i32; 4],
+}
+
+impl Miniatura {
+    fn nueva(app: HWND, ventana: HWND) -> Option<Self> {
+        let mut copia = 0;
+        let bien = unsafe { DwmRegisterThumbnail(app, ventana, &mut copia) } == 0;
+        bien.then_some(Self {
+            copia,
+            zona: [0; 4],
+        })
+    }
+
+    fn poner(&mut self, c: &Casilla) {
+        let zona = [c.x, c.y, c.x + c.ancho, c.y + c.alto];
+        if zona == self.zona {
+            return;
+        }
+        let [left, top, right, bottom] = zona;
+        let propiedades = DWM_THUMBNAIL_PROPERTIES {
+            dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE,
+            rcDestination: RECT {
+                left,
+                top,
+                right,
+                bottom,
+            },
+            fVisible: 1,
+            ..Default::default()
+        };
+        if unsafe { DwmUpdateThumbnailProperties(self.copia, &propiedades) } == 0 {
+            self.zona = zona;
+        }
+    }
+}
+
+impl Drop for Miniatura {
+    fn drop(&mut self) {
+        unsafe { DwmUnregisterThumbnail(self.copia) };
+    }
 }
 
 #[derive(Default)]
@@ -43,6 +101,7 @@ struct Datos {
     activo: bool,
     casillas: Vec<Casilla>,
     ampliada: Option<String>,
+    miniaturas: bool,
     tomadas: HashMap<String, Tomada>,
 }
 
@@ -64,12 +123,20 @@ impl Mosaico {
         self.datos.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    pub fn colocar(&self, motor: &Motor, casillas: Vec<Casilla>, ampliada: Option<String>) {
+    pub fn colocar(
+        &self,
+        motor: &Motor,
+        casillas: Vec<Casilla>,
+        ampliada: Option<String>,
+        miniaturas: bool,
+    ) {
         {
             let mut d = self.tomar();
             d.activo = true;
+            launcher::fijar_mosaico(true);
             d.casillas = casillas;
             d.ampliada = ampliada;
+            d.miniaturas = miniaturas;
         }
         self.ajustar(motor);
     }
@@ -83,6 +150,7 @@ impl Mosaico {
             return None;
         }
         let abiertas = motor.abiertas();
+        let foto = Foto::tomar();
         d.tomadas.retain(|id, t| {
             abiertas
                 .iter()
@@ -92,7 +160,7 @@ impl Mosaico {
             if d.tomadas.contains_key(id) || !d.casillas.iter().any(|c| c.id == *id) {
                 continue;
             }
-            if let Some(&h) = launcher::ventanas(*pid).first() {
+            if let Some(h) = foto.ventana(*pid) {
                 // Si se cierra estando encogida, la proxima apertura no debe heredar ese tamano.
                 motor.marcar_encogida(id, true);
                 d.tomadas.insert(id.clone(), tomar_ventana(h, self.app));
@@ -110,7 +178,7 @@ impl Mosaico {
                 }
             }
         }
-        self.mover(&d);
+        self.mover(&mut d);
         maximizada
     }
 
@@ -118,33 +186,57 @@ impl Mosaico {
     /// nunca debe esperar: si hay otro ajuste en curso, este ya la colocara.
     pub fn seguir(&self) {
         match self.datos.try_lock() {
-            Ok(d) if d.activo => self.mover(&d),
+            Ok(mut d) if d.activo => self.mover(&mut d),
             _ => {}
         }
     }
 
-    fn mover(&self, d: &Datos) {
+    fn mover(&self, d: &mut Datos) {
+        let app = self.app as HWND;
         let mut origen = POINT { x: 0, y: 0 };
-        unsafe { ClientToScreen(self.app as HWND, &mut origen) };
+        unsafe { ClientToScreen(app, &mut origen) };
         for c in &d.casillas {
-            let Some(t) = d.tomadas.get(&c.id) else {
+            let Some(t) = d.tomadas.get_mut(&c.id) else {
                 continue;
             };
             let h = t.ventana as HWND;
+            let ampliada = d.ampliada.as_deref() == Some(&c.id);
+            let fuera = c.ancho == 0 || d.miniaturas && !ampliada;
+            // La casilla ampliada ocupa el sitio de todas las miniaturas.
+            if !fuera || c.ancho == 0 || d.ampliada.is_some() {
+                t.miniatura = None;
+            } else {
+                if t.miniatura.is_none() {
+                    t.miniatura = Miniatura::nueva(app, h);
+                }
+                if let Some(m) = &mut t.miniatura {
+                    m.poner(c);
+                }
+            }
             if unsafe { IsZoomed(h) != 0 || IsIconic(h) != 0 } || a_pantalla_completa(h) {
                 continue;
             }
-            let ampliada = d.ampliada.as_deref() == Some(&c.id);
             let (actual, margen) = medidas(h);
-            let (x, y) = (origen.x + c.x - margen.left, origen.y + c.y - margen.top);
-            let ancho = c.ancho + margen.left + margen.right;
-            let alto = c.alto + margen.top + margen.bottom;
+            let (x, y, ancho, alto) = if !fuera {
+                (origen.x + c.x, origen.y + c.y, c.ancho, c.alto)
+            } else if c.ancho > 0 {
+                // Misma forma que la casilla, para que la miniatura la llene.
+                let ancho = c.ancho.max(ANCHO_MINIATURA);
+                (FUERA, FUERA, ancho, c.alto * ancho / c.ancho)
+            } else {
+                let ancho = actual.right - actual.left - margen.left - margen.right;
+                let alto = actual.bottom - actual.top - margen.top - margen.bottom;
+                (FUERA, FUERA, ancho, alto)
+            };
+            let (x, y) = (x - margen.left, y - margen.top);
+            let ancho = ancho + margen.left + margen.right;
+            let alto = alto + margen.top + margen.bottom;
             let en_su_sitio = actual.left == x
                 && actual.top == y
                 && actual.right - actual.left == ancho
                 && actual.bottom - actual.top == alto;
             // No se pelea con el usuario mientras arrastra esa ventana.
-            if en_su_sitio && !ampliada || arrastrando(h) {
+            if en_su_sitio && !ampliada || !fuera && arrastrando(h) {
                 continue;
             }
             // Sin NOSENDCHANGING, el navegador impondria su ancho minimo (unos 500 px).
@@ -170,6 +262,7 @@ impl Mosaico {
             }
         };
         d.activo = false;
+        launcher::fijar_mosaico(false);
         d.casillas.clear();
         for (id, t) in std::mem::take(&mut d.tomadas) {
             let (h, o) = (t.ventana as HWND, t.original);
@@ -196,6 +289,7 @@ fn tomar_ventana(h: HWND, app: isize) -> Tomada {
         Tomada {
             ventana: h as isize,
             original,
+            miniatura: None,
         }
     }
 }

@@ -264,11 +264,33 @@ Todas las tareas están hechas y probadas en la app real con `node pruebas/tempo
 
 Solo si el uso diario las pide, en este orden:
 
-1. **Grupos:** abrir varias sesiones a la vez, por ejemplo "Trabajo".
+1. **Grupos:** hecho en la Fase 6a.
 2. **Plantillas:** sesiones nuevas con página inicial y navegador predefinidos.
 3. **Abrir enlace en…:** registrar la app como navegador y elegir la sesión al pulsar un enlace.
 4. **Proxy por sesión:** mediante `--proxy-server`, para quien necesite otra IP.
 5. **Más navegadores:** Vivaldi y Firefox (este último usa otro sistema de perfiles).
+
+### Fase 6a. Grupos y muchas sesiones (versión 1.1)
+
+Añadida a petición del usuario el 25-12-2026.
+
+- **Grupos:** hasta 100 sesiones guardadas, en 10 grupos de 10. Las temporales no ocupan sitio. Una lista anterior se reparte sola en grupos al abrirla.
+- **Varias:** abre N sesiones, nuevas o guardadas, en una página. Van de dos en dos y la app espera si el procesador está saturado (`equipo.rs`).
+- **Memoria:** si quedan menos de 2 GB, pide a Windows que comprima la que las sesiones no usan. Se detiene si queda menos de 1 GB de RAM o de 2 GB contando la paginación.
+- **Miniaturas (`mosaico.rs`):** cuando las casillas son pequeñas, las ventanas se quedan fuera de la pantalla y Windows (DWM) dibuja una copia en vivo. Si la app muere, se recuperan al volver a abrirla.
+- **Componentes de Brave (`componentes.rs`):** las sesiones nuevas copian las listas de bloqueo de otra: 10,1 MB de descarga en vez de 40,8.
+
+**Medido** con Brave en un i5-12450H (8 núcleos, 12 hilos), 15,6 GB de RAM y Windows 11, con otros programas abiertos (`node pruebas/grupos.mjs [capturas] [N] [navegador] [página]`):
+
+| Pedidas | Página | Abiertas | Tiempo | Memoria reservada | Por sesión | Procesador después |
+|---|---|---|---|---|---|---|
+| 24 | Wikipedia | 24 | 84 s | 10,2 GB | 435 MB | 60 % |
+| 40 | Wikipedia | 32 | 165 s | 12,3 GB | 392 MB | 54 % |
+| 40 | example.com | 38 | 84 s | 10,5 GB | 284 MB | 47 % |
+
+El procesador se midió pocos segundos después de abrirlas, así que puede incluir parte de la carga. El límite fue la memoria que Windows puede prometer (29,1 GB en total), no la RAM.
+
+**Sin probar:** 100 navegadores reales (solo el reparto de 100 casillas, de 222x113 px); y, tras estos cambios, las pruebas `interfaz`, `mosaico`, `temporales`, `calidad` e `instalador`, y los ciclos de `cargo test -- --ignored`. El usuario pidió no seguir probando.
 
 ## 5. Orden y dependencias
 

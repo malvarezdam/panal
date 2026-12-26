@@ -7,7 +7,7 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 ## Install
 
 1. You need Windows 10 or 11 and at least one of these browsers: Brave, Chrome or Edge.
-2. Run `MultiSesion-Net_1.0.0_x64-setup.exe`. It doesn't ask for administrator rights.
+2. Run `MultiSesion-Net_1.1.0_x64-setup.exe`. It doesn't ask for administrator rights.
 3. The installer isn't signed, so Windows may show “Windows protected your PC”. If you trust whoever gave it to you, select **More info** and then **Run anyway**.
 
 ## Use
@@ -18,7 +18,11 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 | Open it | Select it. If it was already open, its window comes to the front |
 | Use an account without leaving it in the list | **Temporary** or `Ctrl+Shift+N`: everything is deleted when you close it |
 | Keep a temporary session | **⋯** menu > **Keep session…** |
-| See them all at once | **Show as grid** |
+| Open many at once | **Several**: choose how many, on which page, and whether they are new or saved |
+| Open, close, rename or delete a group | The group's **⋯** menu |
+| Move a session to another group | **⋯** menu > **Edit** |
+| See them all at once | **Show as grid**. With many, you see thumbnails: select one to use it |
+| See only one group in the grid | The drop-down list at the bottom left |
 | Free up space | **⋯** menu > **Clear cache**. You stay signed in |
 | Start over | **⋯** menu > **Clear data…** |
 | Show the panel from another program | `Ctrl+Alt+M` |
@@ -28,7 +32,15 @@ Closing the panel leaves an icon next to the clock. To quit, right-click the ico
 
 Use **⚙** to change the shortcuts, the browser for temporary sessions and starting with Windows.
 
-**Which browser should I choose?** Brave uses the least memory with many sessions, but each new session downloads about 37 MB. Chrome downloads about 7 MB and uses more memory.
+**Which browser should I choose?** Brave uses the least memory with many sessions, and only the first one downloads about 41 MB; later ones download about 10 MB because they reuse its block lists. Chrome downloads about 7 MB and uses more memory.
+
+## Many sessions
+
+You can save up to 100, in 10 groups of 10. Memory limits how many can be open: with Brave, about 400 MB per session with a page like a long Wikipedia article. A laptop with 16 GB of RAM opened 32, and 38 with an almost empty page.
+
+- If memory runs low, the app stops opening sessions and tells you how many it opened. Close other programs and open the rest.
+- Thumbnails use the processor: with 38 sessions just opened, about half of that laptop's.
+- Sessions opened before you switch to the grid may look frozen as thumbnails until you enlarge them.
 
 ## Limits
 

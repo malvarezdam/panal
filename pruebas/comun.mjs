@@ -129,8 +129,13 @@ export async function captura(nombre) {
   const r = await cdp('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(capturas, `ui-${nombre}.png`), Buffer.from(r.result.data, 'base64'));
 }
+/** Captura la app tal como se ve en pantalla, con los navegadores encima. */
+export const pantalla = async (nombre) => capturas && (await ps(`[void][V]::SetProcessDPIAware(); $h = [V]::App(${app.pid}); [void][V]::Traer($h); Start-Sleep -m 700
+$f = [V]::Pid([V]::GetForegroundWindow()); if ($f -eq ${app.pid}) { $r = New-Object V+R; [void][V]::GetWindowRect($h, [ref]$r)
+$b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); [Drawing.Graphics]::FromImage($b).CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
+$c = New-Object Drawing.Bitmap $b, ([int]($b.Width * .6)), ([int]($b.Height * .6)); $c.Save('${path.join(capturas, `mosaico-${nombre}.png`)}') }`));
 export const nombres = () => js(`[...document.querySelectorAll('.nombre')].map((e) => e.textContent).join('|')`);
-export const accion = async (i, cual) => { await clic(`.fila:nth-child(${i}) .mas`); await clic(`#menu [data-accion="${cual}"]`); };
+export const accion = async (i, cual) => { await clic(`:nth-child(${i} of .fila) .mas`); await clic(`#menu [data-accion="${cual}"]`); };
 
 /** Se conecta a la interfaz de la copia de la app que este en marcha. */
 export async function conectar() {

@@ -57,7 +57,7 @@ await probar(async () => {
   const pidEdge = await pidDe(personal);
 
   // Abrir con el raton
-  await clic('.fila:nth-child(1) .abrir');
+  await clic(':nth-child(1 of .fila) .abrir');
   await espera(4000);
   const pidChrome = await pidDe(trabajo);
   comprobar('Titulo de la ventana de Edge', (await titulos(pidEdge)).join() === '<b>Personal</b>', (await titulos(pidEdge)).join());
@@ -74,7 +74,7 @@ $c = $b.Clone((New-Object Drawing.Rectangle 0, 0, ([Math]::Min(900, $b.Width)), 
   await ps(`[void][V]::Traer([V]::App(${app.pid}))`);
   await espera(500);
   if ((await delante()) === app.pid) {
-    await clic('.fila:nth-child(3) .abrir');
+    await clic(':nth-child(3 of .fila) .abrir');
     await espera(800);
     comprobar('Un clic pone delante la sesion abierta', (await delante()) === pidEdge);
     comprobar('Y no abre otra ventana', (await titulos(pidEdge)).length === 1);
@@ -85,7 +85,7 @@ $c = $b.Clone((New-Object Drawing.Rectangle 0, 0, ([Math]::Min(900, $b.Width)), 
   comprobar('Nueva ventana', (await titulos(pidEdge)).length === 2, (await titulos(pidEdge)).join(' | '));
 
   // Menu, tema claro y oscuro
-  await clic('.fila:nth-child(2)', 'right');
+  await clic(':nth-child(2 of .fila)', 'right');
   comprobar('Clic derecho abre el menu', await js(`document.getElementById('menu').matches(':popover-open')`));
   for (const tema of ['light', 'dark']) {
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }] });

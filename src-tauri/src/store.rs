@@ -11,6 +11,10 @@ use tauri::Url;
 
 const VERSION: u32 = 1;
 
+/// Las sesiones guardadas se reparten en 10 grupos de hasta 10: como mucho hay 100.
+pub const GRUPOS: u8 = 10;
+pub const POR_GRUPO: usize = 10;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Sesion {
     pub id: String,
@@ -21,26 +25,36 @@ pub struct Sesion {
     pub temporal: bool,
     pub creada: u64,
     pub ultimo_uso: Option<u64>,
+    /// Del 1 al 10. Las temporales no tienen grupo y llevan un 0.
+    #[serde(default)]
+    pub grupo: u8,
 }
 
 /// Lo que el usuario puede escribir al crear o editar una sesion.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct DatosSesion {
     pub nombre: String,
     pub color: String,
     pub navegador: Navegador,
     pub url_inicial: Option<String>,
+    /// Sin indicar: el actual o, si es nueva, el primero con sitio.
+    #[serde(default)]
+    pub grupo: Option<u8>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 struct Archivo {
     version: u32,
+    /// Nombres puestos por el usuario; vacio si el grupo conserva el suyo.
+    #[serde(default)]
+    grupos: Vec<String>,
     /// El orden de la lista es el orden en que se muestran.
     sesiones: Vec<Sesion>,
 }
 
 pub struct Almacen {
     ruta: PathBuf,
+    grupos: Vec<String>,
     sesiones: Vec<Sesion>,
 }
 
@@ -50,24 +64,70 @@ impl Almacen {
         fs::create_dir_all(base).map_err(|e| falla("carpeta_datos", e))?;
         let ruta = base.join("sessions.json");
         let copia = ruta.with_extension("json.bak");
-        let sesiones = match leer(&ruta) {
-            Ok(Some(sesiones)) => sesiones,
+        let archivo = match leer(&ruta) {
+            Ok(Some(archivo)) => archivo,
             Err(Lectura::Fatal(e)) => return Err(e),
             principal => match leer(&copia) {
-                Ok(Some(sesiones)) => {
+                Ok(Some(archivo)) => {
                     if principal.is_err() {
                         fs::rename(&ruta, base.join("sessions.danado.json"))
                             .map_err(|e| falla("lista_guardar", e))?;
                     }
                     fs::copy(&copia, &ruta).map_err(|e| falla("lista_guardar", e))?;
-                    sesiones
+                    archivo
                 }
-                Ok(None) if principal.is_ok() => Vec::new(),
+                Ok(None) if principal.is_ok() => Archivo::default(),
                 // No se sobrescribe nada: el usuario aun podria rescatar el archivo.
                 _ => return Err("lista_danada".into()),
             },
         };
-        Ok(Self { ruta, sesiones })
+        let mut sesiones = archivo.sesiones;
+        // Las listas anteriores a los grupos no lo indican.
+        for i in 0..sesiones.len() {
+            if !sesiones[i].temporal && !(1..=GRUPOS).contains(&sesiones[i].grupo) {
+                sesiones[i].grupo = 0;
+                sesiones[i].grupo = libres(&sesiones).first().copied().unwrap_or(0);
+            }
+        }
+        let mut grupos = archivo.grupos;
+        grupos.resize(GRUPOS.into(), String::new());
+        Ok(Self {
+            ruta,
+            grupos,
+            sesiones,
+        })
+    }
+
+    pub fn grupos(&self) -> &[String] {
+        &self.grupos
+    }
+
+    /// Un nombre vacio devuelve al grupo el suyo («Grupo 1»).
+    pub fn nombrar_grupo(&mut self, grupo: u8, nombre: &str) -> Result<(), Falla> {
+        if !(1..=GRUPOS).contains(&grupo) {
+            return Err("no_existe".into());
+        }
+        let nombre = nombre.trim();
+        if nombre.chars().count() > 60 || nombre.chars().any(char::is_control) {
+            return Err("nombre_largo".into());
+        }
+        let mut grupos = self.grupos.clone();
+        grupos[usize::from(grupo) - 1] = nombre.into();
+        self.escribir(&grupos, &self.sesiones)
+            .map_err(|e| falla("lista_guardar", e))?;
+        self.grupos = grupos;
+        Ok(())
+    }
+
+    /// Comprueba que cabe una sesion mas en el grupo pedido, o elige uno con sitio.
+    fn sitio(&self, pedido: Option<u8>) -> Result<u8, Falla> {
+        let libres = libres(&self.sesiones);
+        match pedido {
+            _ if libres.is_empty() => Err(falla("lleno", 0)),
+            None => Ok(libres[0]),
+            Some(g) if libres.contains(&g) => Ok(g),
+            Some(_) => Err("grupo_lleno".into()),
+        }
     }
 
     pub fn sesiones(&self) -> &[Sesion] {
@@ -83,19 +143,55 @@ impl Almacen {
 
     pub fn crear(&mut self, datos: DatosSesion, temporal: bool) -> Result<Sesion, Falla> {
         let datos = validar(datos)?;
-        let sesion = Sesion {
-            id: uuid::Uuid::new_v4().simple().to_string(),
-            nombre: datos.nombre,
-            color: datos.color,
-            navegador: datos.navegador,
-            url_inicial: datos.url_inicial,
-            temporal,
-            creada: ahora(),
-            ultimo_uso: None,
+        let grupo = if temporal {
+            0
+        } else {
+            self.sitio(datos.grupo)?
         };
-        let nueva = sesion.clone();
-        self.cambiar(|lista| lista.push(nueva))?;
+        let sesion = nueva(datos, temporal, grupo);
+        let copia = sesion.clone();
+        self.cambiar(|lista| lista.push(copia))?;
         Ok(sesion)
+    }
+
+    /// Crea varias iguales, numeradas a partir de `datos.nombre`. Ocupa primero grupos
+    /// vacios, para que cada tanda quede junta, y despues los huecos de los demas.
+    /// Cada grupo recibe uno de los `colores`. O caben todas o no se crea ninguna.
+    pub fn crear_varias(
+        &mut self,
+        cantidad: usize,
+        datos: DatosSesion,
+        colores: &[String],
+    ) -> Result<Vec<Sesion>, Falla> {
+        let libres = libres(&self.sesiones);
+        if cantidad == 0 || cantidad > libres.len() {
+            return Err(falla("lleno", libres.len()));
+        }
+        let vacio = |g: &u8| !self.sesiones.iter().any(|s| s.grupo == *g);
+        let (mut sitios, huecos): (Vec<u8>, Vec<u8>) = libres.into_iter().partition(vacio);
+        sitios.extend(huecos);
+        let nombres = (1..)
+            .map(|n| format!("{} {n}", datos.nombre.trim()))
+            .filter(|n| !self.sesiones.iter().any(|s| s.nombre == *n));
+        let nuevas = sitios
+            .into_iter()
+            .zip(nombres)
+            .take(cantidad)
+            .map(|(grupo, nombre)| {
+                let mut datos = DatosSesion {
+                    nombre,
+                    ..datos.clone()
+                };
+                if let Some(color) = colores.iter().cycle().nth(usize::from(grupo) - 1) {
+                    datos.color.clone_from(color);
+                }
+                let datos = validar(datos)?;
+                Ok(nueva(datos, false, grupo))
+            })
+            .collect::<Result<Vec<_>, Falla>>()?;
+        let copia = nuevas.clone();
+        self.cambiar(|lista| lista.extend(copia))?;
+        Ok(nuevas)
     }
 
     /// Copia la configuracion en una sesion nueva, situada justo debajo.
@@ -104,12 +200,16 @@ impl Almacen {
         let original = self.buscar(id)?;
         let libre = 60usize.saturating_sub(sufijo.chars().count());
         let base: String = original.nombre.chars().take(libre).collect();
+        let grupo = self
+            .sitio(Some(original.grupo))
+            .or_else(|_| self.sitio(None))?;
         let copia = Sesion {
             id: uuid::Uuid::new_v4().simple().to_string(),
             nombre: base + &sufijo,
             temporal: false,
             creada: ahora(),
             ultimo_uso: None,
+            grupo,
             ..original.clone()
         };
         let nueva = copia.clone();
@@ -125,7 +225,13 @@ impl Almacen {
 
     pub fn editar(&mut self, id: &str, datos: DatosSesion) -> Result<Sesion, Falla> {
         let datos = validar(datos)?;
+        let actual = self.buscar(id)?.grupo;
+        let grupo = match datos.grupo {
+            Some(g) if g != actual => self.sitio(Some(g))?,
+            _ => actual,
+        };
         self.modificar(id, |s| {
+            s.grupo = grupo;
             s.nombre = datos.nombre;
             s.color = datos.color;
             s.navegador = datos.navegador;
@@ -136,7 +242,9 @@ impl Almacen {
     /// Convierte una sesion temporal en una guardada.
     pub fn conservar(&mut self, id: &str, datos: DatosSesion) -> Result<Sesion, Falla> {
         let datos = validar(datos)?;
+        let grupo = self.sitio(datos.grupo)?;
         self.modificar(id, |s| {
+            s.grupo = grupo;
             s.nombre = datos.nombre;
             s.color = datos.color;
             s.url_inicial = datos.url_inicial;
@@ -169,15 +277,16 @@ impl Almacen {
     fn cambiar(&mut self, cambio: impl FnOnce(&mut Vec<Sesion>)) -> Result<(), Falla> {
         let mut lista = self.sesiones.clone();
         cambio(&mut lista);
-        self.escribir(&lista)
+        self.escribir(&self.grupos, &lista)
             .map_err(|e| falla("lista_guardar", e))?;
         self.sesiones = lista;
         Ok(())
     }
 
-    fn escribir(&self, lista: &[Sesion]) -> std::io::Result<()> {
+    fn escribir(&self, grupos: &[String], lista: &[Sesion]) -> std::io::Result<()> {
         let json = serde_json::to_vec_pretty(&Archivo {
             version: VERSION,
+            grupos: grupos.to_vec(),
             sesiones: lista.to_vec(),
         })?;
         let provisional = self.ruta.with_extension("json.tmp");
@@ -192,12 +301,36 @@ impl Almacen {
     }
 }
 
+fn nueva(datos: DatosSesion, temporal: bool, grupo: u8) -> Sesion {
+    Sesion {
+        id: uuid::Uuid::new_v4().simple().to_string(),
+        nombre: datos.nombre,
+        color: datos.color,
+        navegador: datos.navegador,
+        url_inicial: datos.url_inicial,
+        temporal,
+        creada: ahora(),
+        ultimo_uso: None,
+        grupo,
+    }
+}
+
+/// Sitios libres: el numero de cada grupo, repetido tantas veces como sesiones le caben.
+fn libres(sesiones: &[Sesion]) -> Vec<u8> {
+    (1..=GRUPOS)
+        .flat_map(|g| {
+            let usados = sesiones.iter().filter(|s| s.grupo == g).count();
+            std::iter::repeat_n(g, POR_GRUPO.saturating_sub(usados))
+        })
+        .collect()
+}
+
 enum Lectura {
     Danado,
     Fatal(Falla),
 }
 
-fn leer(ruta: &Path) -> Result<Option<Vec<Sesion>>, Lectura> {
+fn leer(ruta: &Path) -> Result<Option<Archivo>, Lectura> {
     #[derive(Deserialize)]
     struct Cabecera {
         version: u32,
@@ -212,7 +345,7 @@ fn leer(ruta: &Path) -> Result<Option<Vec<Sesion>>, Lectura> {
         return Err(Lectura::Fatal("lista_nueva".into()));
     }
     let archivo: Archivo = serde_json::from_slice(&bytes).map_err(|_| Lectura::Danado)?;
-    Ok(Some(archivo.sesiones))
+    Ok(Some(archivo))
 }
 
 fn validar(datos: DatosSesion) -> Result<DatosSesion, Falla> {
@@ -268,7 +401,84 @@ mod pruebas {
             color: "#3E63DD".into(),
             navegador: Navegador::Chrome,
             url_inicial: Some("example.com".into()),
+            grupo: None,
         }
+    }
+
+    #[test]
+    fn reparte_en_diez_grupos_de_diez() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = Almacen::cargar(dir.path()).unwrap();
+        let en = |a: &Almacen, g| a.sesiones().iter().filter(|s| s.grupo == g).count();
+        let suelta = a.crear(datos("Lote 2"), false).unwrap();
+        assert_eq!(suelta.grupo, 1);
+        // Una tanda va a grupos vacios y se salta los nombres ya usados.
+        let lote = {
+            let colores = ["#111111".to_string(), "#222222".to_string()];
+            a.crear_varias(15, datos(" Lote "), &colores).unwrap()
+        };
+        assert_eq!((&*lote[0].color, &*lote[14].color), ("#222222", "#111111"));
+        assert_eq!((en(&a, 1), en(&a, 2), en(&a, 3)), (1, 10, 5));
+        assert_eq!((&*lote[0].nombre, &*lote[1].nombre), ("Lote 1", "Lote 3"));
+
+        let a_grupo = |g| DatosSesion {
+            grupo: Some(g),
+            ..datos("x")
+        };
+        assert_eq!(
+            a.crear(a_grupo(2), false).unwrap_err().codigo,
+            "grupo_lleno"
+        );
+        assert_eq!(
+            a.editar(&suelta.id, a_grupo(2)).unwrap_err().codigo,
+            "grupo_lleno"
+        );
+        assert_eq!(
+            a.editar(&lote[0].id, a_grupo(2)).unwrap().grupo,
+            2,
+            "ya estaba ahi"
+        );
+        assert_eq!(a.editar(&suelta.id, a_grupo(3)).unwrap().grupo, 3);
+        assert!(a.crear(a_grupo(11), false).is_err() && a.crear(a_grupo(0), false).is_err());
+        // Duplicar en un grupo lleno usa otro.
+        assert_eq!(a.duplicar(&lote[0].id, "copia").unwrap().grupo, 1);
+
+        let e = a.crear_varias(84, datos("Lote"), &[]).unwrap_err();
+        assert_eq!((e.codigo, &*e.detalle), ("lleno", "83"));
+        a.crear_varias(83, datos("Lote"), &[]).unwrap();
+        assert!((1..=GRUPOS).all(|g| en(&a, g) == POR_GRUPO));
+        assert_eq!(
+            a.crear(datos("una mas"), false).unwrap_err().codigo,
+            "lleno"
+        );
+        // Las temporales no ocupan sitio, pero para conservarlas hace falta uno.
+        let t = a.crear(datos("t"), true).unwrap();
+        assert_eq!(a.conservar(&t.id, datos("t")).unwrap_err().codigo, "lleno");
+        a.quitar(&suelta.id).unwrap();
+        assert_eq!(a.conservar(&t.id, datos("t")).unwrap().grupo, 3);
+
+        a.nombrar_grupo(3, " Clientes ").unwrap();
+        assert!(a.nombrar_grupo(11, "x").is_err());
+        let b = Almacen::cargar(dir.path()).unwrap();
+        assert_eq!(b.grupos()[2], "Clientes");
+        assert_eq!(b.sesiones(), a.sesiones());
+    }
+
+    #[test]
+    fn asigna_grupo_a_las_listas_anteriores() {
+        let dir = tempfile::tempdir().unwrap();
+        let una = |i| {
+            format!(
+                r##"{{"id":"{i}","nombre":"n","color":"#000000","navegador":"edge","url_inicial":null,"temporal":{},"creada":1,"ultimo_uso":null}}"##,
+                i == 3
+            )
+        };
+        let todas = (0..12).map(una).collect::<Vec<_>>().join(",");
+        let texto = format!(r#"{{"version":1,"sesiones":[{todas}]}}"#);
+        fs::write(dir.path().join("sessions.json"), texto).unwrap();
+        let a = Almacen::cargar(dir.path()).unwrap();
+        let grupos: Vec<_> = a.sesiones().iter().map(|s| s.grupo).collect();
+        assert_eq!(grupos, [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 2]);
     }
 
     #[test]

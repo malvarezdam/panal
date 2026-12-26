@@ -7,7 +7,7 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 ## Instalar
 
 1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
-2. Ejecuta `MultiSesion-Net_1.0.0_x64-setup.exe`. No pide permisos de administrador.
+2. Ejecuta `MultiSesion-Net_1.1.0_x64-setup.exe`. No pide permisos de administrador.
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
 
 ## Usar
@@ -18,7 +18,11 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 | Abrirla | Haz clic en ella. Si ya estaba abierta, su ventana pasa al frente |
 | Usar una cuenta sin dejar rastro en la lista | **Temporal** o `Ctrl+Mayús+N`: se borra todo al cerrarla |
 | Quedarme con una temporal | Menú **⋯** > **Conservar sesión…** |
-| Ver todas a la vez | **Ver en mosaico** |
+| Abrir muchas de golpe | **Varias**: elige cuántas, en qué página y si son nuevas o de las guardadas |
+| Abrir, cerrar, renombrar o eliminar un grupo | Menú **⋯** del grupo |
+| Cambiar una sesión de grupo | Menú **⋯** > **Editar** |
+| Ver todas a la vez | **Ver en mosaico**. Si son muchas se ven en miniatura: pulsa una para usarla |
+| Ver solo un grupo en el mosaico | La lista desplegable de abajo a la izquierda |
 | Liberar espacio | Menú **⋯** > **Limpiar caché**. No cierra tus cuentas |
 | Empezar de cero | Menú **⋯** > **Vaciar datos…** |
 | Mostrar el panel desde otro programa | `Ctrl+Alt+M` |
@@ -28,7 +32,15 @@ Cerrar el panel lo deja como icono junto al reloj. Para salir, haz clic derecho 
 
 En **⚙** se cambian los atajos, el navegador de las temporales y el inicio con Windows.
 
-**¿Qué navegador elijo?** Brave es el que menos memoria usa con muchas sesiones, pero cada sesión nueva descarga unos 37 MB. Chrome descarga unos 7 MB y usa más memoria.
+**¿Qué navegador elijo?** Brave es el que menos memoria usa con muchas sesiones. La primera descarga unos 41 MB y las siguientes unos 10 MB, porque reutilizan sus listas de bloqueo. Chrome descarga unos 7 MB y usa más memoria.
+
+## Muchas sesiones
+
+Puedes guardar hasta 100, en 10 grupos de 10. Lo que limita cuántas caben abiertas es la memoria: con Brave, unos 400 MB por sesión con una página como un artículo largo de Wikipedia. En un portátil con 16 GB de RAM se abrieron 32, y 38 con una página casi vacía.
+
+- Si queda poca memoria, la app deja de abrir sesiones y te dice cuántas abrió. Cierra otros programas y abre el resto.
+- Las miniaturas gastan procesador: con 38 sesiones recién abiertas, cerca de la mitad del de ese portátil.
+- Las sesiones que abras antes de entrar en el mosaico pueden verse congeladas en miniatura hasta que las amplíes.
 
 ## Límites
 
@@ -73,6 +85,7 @@ Las pruebas de `pruebas/` manejan la app real. Compila antes con `cargo tauri bu
 |---|---|
 | `node pruebas/interfaz.mjs` | Lista, formularios y teclado |
 | `node pruebas/mosaico.mjs` | Mosaico |
+| `node pruebas/grupos.mjs` | Grupos, abrir varias y miniaturas |
 | `node pruebas/temporales.mjs` | Temporales, bandeja, atajos y ajustes |
 | `node pruebas/calidad.mjs` | Aislamiento, caché, fallos y rendimiento |
 | `powershell -File pruebas/instalador.ps1` | Instalar y desinstalar |

@@ -42,7 +42,7 @@ await probar(async () => {
   const otra = await abrirTemporal(pagina('/mirar'));
   await cumple('Otra temporal no comparte su cuenta', () => visitas.includes('/mirar nada'), 15000);
   comprobar('Sus datos estan en temp', carpetas('temp').length === 2 && carpetas('sessions').length === 0);
-  await clic('.fila:nth-child(1) .mas');
+  await clic(':nth-child(1 of .fila) .mas');
   comprobar('Menu de una temporal', (await js(`[...document.querySelectorAll('#menu button:not([hidden])')].map((b) => b.dataset.accion).join()`)) === 'ventana,cerrar,conservar');
   await captura('menu-temporal');
   await tecla('Escape');

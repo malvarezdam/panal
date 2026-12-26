@@ -124,7 +124,7 @@ await probar(async () => {
   const nueva = otraCopia();
   await conectar();
   await hasta('La app abre sin ese navegador', `typeof recargar === 'function' && document.querySelectorAll('.fila').length === ${navegadores.length * 2}`);
-  await clic('.fila:nth-child(1) .abrir');
+  await clic(':nth-child(1 of .fila) .abrir');
   await hasta('Explica que falta el navegador', `/No se encontró/.test(document.getElementById('aviso').textContent)`);
   await clic('#nueva');
   comprobar('Y no lo ofrece para sesiones nuevas', !(await js(`[...document.querySelectorAll('[name=navegador]')].map((r) => r.value).includes('${primera}')`)));

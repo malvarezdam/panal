@@ -12,6 +12,7 @@
   <div id="lateral">
     <header>
       <input id="buscar" type="search" data-t-placeholder="buscar" data-t-aria-label="buscar" autocomplete="off" spellcheck="false" autofocus>
+      <button id="varias" data-t="varias" data-t-title="varias_ayuda"></button>
       <button id="temporal" data-t="temporal" data-t-title="temporal_ayuda"></button>
       <button id="nueva" class="principal" data-t="nueva" data-t-title="nueva_ayuda"></button>
     </header>
@@ -20,6 +21,14 @@
       <p id="vacio" class="vacio" hidden></p>
     </main>
     <div id="aviso" role="alert" hidden></div>
+    <div id="tanda" role="status" hidden>
+      <span></span>
+      <button data-t="detener"></button>
+    </div>
+    <div id="filtro" hidden>
+      <select id="ver-grupo" data-t-aria-label="ver_grupo"></select>
+      <button id="cerrar-vistas" data-t="cerrar_todas"></button>
+    </div>
     <footer>
       <button id="ver-mosaico"></button>
       <button id="ver-ajustes" data-t-title="ajustes" data-t-aria-label="ajustes">⚙</button>
@@ -35,7 +44,7 @@
     <p id="mosaico-vacio" class="vacio" data-t="mosaico_vacio"></p>
   </section>
 
-  <div id="menu" popover role="menu">
+  <div id="menu" class="menu" popover role="menu">
     <button role="menuitem" data-accion="ventana" data-t="menu_ventana"></button>
     <button role="menuitem" data-accion="cerrar" data-t="menu_cerrar"></button>
     <hr>
@@ -48,11 +57,58 @@
     <button role="menuitem" data-accion="eliminar" class="peligro" data-t="menu_eliminar"></button>
   </div>
 
+  <div id="menu-grupo" class="menu" popover role="menu">
+    <button role="menuitem" data-accion="abrir" data-t="abrir_todas"></button>
+    <button role="menuitem" data-accion="pagina" data-t="abrir_en_pagina"></button>
+    <button role="menuitem" data-accion="cerrar" data-t="cerrar_todas"></button>
+    <hr>
+    <button role="menuitem" data-accion="nombrar" data-t="cambiar_nombre"></button>
+    <button role="menuitem" data-accion="eliminar" class="peligro" data-t="eliminar_grupo"></button>
+  </div>
+
+  <dialog id="dialogo-varias" aria-labelledby="titulo-varias">
+    <form method="dialog" novalidate>
+      <h2 id="titulo-varias" data-t="varias_titulo"></h2>
+      <label for="origen" data-t="cuales"></label>
+      <select id="origen"></select>
+      <label for="cantidad"><span data-t="cantidad"></span> <span id="maximo" class="nota"></span></label>
+      <input id="cantidad" type="number" min="1" step="1">
+      <label for="url-varias"><span data-t="pagina"></span> <span class="nota" data-t="opcional"></span></label>
+      <input id="url-varias" inputmode="url" autocomplete="off" spellcheck="false" placeholder="mail.google.com">
+      <div id="solo-nuevas">
+        <label for="nombre-varias" data-t="nombre"></label>
+        <input id="nombre-varias" maxlength="55" autocomplete="off">
+        <label for="navegador-varias" data-t="navegador"></label>
+        <select id="navegador-varias"></select>
+      </div>
+      <p id="nota-memoria" class="nota"></p>
+      <p id="error-varias" class="error" role="alert"></p>
+      <div class="botones">
+        <button type="button" data-cerrar data-t="cancelar"></button>
+        <button type="submit" class="principal" id="abrir-varias"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="nombrar" aria-labelledby="titulo-nombrar">
+    <form method="dialog" novalidate>
+      <h2 id="titulo-nombrar" data-t="nombre_grupo"></h2>
+      <input id="nombre-grupo" maxlength="60" autocomplete="off" aria-labelledby="titulo-nombrar">
+      <p id="error-nombrar" class="error" role="alert"></p>
+      <div class="botones">
+        <button type="button" data-cerrar data-t="cancelar"></button>
+        <button type="submit" class="principal" data-t="guardar"></button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="formulario" aria-labelledby="titulo-formulario">
     <form method="dialog" novalidate>
       <h2 id="titulo-formulario"></h2>
       <label for="nombre" data-t="nombre"></label>
       <input id="nombre" name="nombre" maxlength="60" autocomplete="off" data-t-placeholder="nombre_ejemplo">
+      <label for="grupo" data-t="grupo_campo"></label>
+      <select id="grupo"></select>
       <fieldset>
         <legend data-t="color"></legend>
         <div id="colores"></div>

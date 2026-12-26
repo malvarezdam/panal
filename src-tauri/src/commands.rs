@@ -4,10 +4,11 @@ use crate::ajustes::{self, Ajustes, Preferencias};
 use crate::bandeja::{self, Opcion};
 use crate::browsers::{self, Instalado};
 use crate::cleanup::Tamano;
+use crate::equipo::{self, Memoria};
 use crate::error::Falla;
 use crate::mosaico::{Casilla, Mosaico};
 use crate::motor::{Apertura, Motor, Vista};
-use crate::store::{DatosSesion, Sesion};
+use crate::store::{validar_url, DatosSesion, Sesion};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tauri::{AppHandle, State, WebviewWindow};
@@ -27,6 +28,43 @@ pub fn listar_sesiones(motor: Estado) -> Vec<Vista> {
 #[tauri::command(async)]
 pub fn crear_sesion(motor: Estado, datos: DatosSesion) -> Result<Sesion, Falla> {
     motor.crear(datos)
+}
+
+#[tauri::command(async)]
+pub fn crear_varias(
+    motor: Estado,
+    cantidad: usize,
+    datos: DatosSesion,
+    colores: Vec<String>,
+) -> Result<Vec<Sesion>, Falla> {
+    motor.crear_varias(cantidad, datos, &colores)
+}
+
+#[tauri::command(async)]
+pub fn abrir_en_tanda(motor: Estado, id: &str, pagina: Option<&str>) -> Result<(), Falla> {
+    motor.abrir_en_tanda(id, pagina)
+}
+
+/// Devuelve la direccion completa, o un error si no es una pagina web.
+#[tauri::command(async)]
+pub fn comprobar_pagina(texto: &str) -> Result<String, Falla> {
+    validar_url(texto)
+}
+
+/// Nombre puesto a cada grupo; vacio si conserva el suyo.
+#[tauri::command(async)]
+pub fn listar_grupos(motor: Estado) -> Vec<String> {
+    motor.grupos()
+}
+
+#[tauri::command(async)]
+pub fn nombrar_grupo(motor: Estado, grupo: u8, nombre: &str) -> Result<(), Falla> {
+    motor.nombrar_grupo(grupo, nombre)
+}
+
+#[tauri::command(async)]
+pub fn leer_memoria() -> Memoria {
+    equipo::memoria()
 }
 
 #[tauri::command(async)]
@@ -116,15 +154,16 @@ pub fn cerrar_sesion(motor: Estado, id: &str) {
     motor.cerrar(id)
 }
 
-/// Coloca cada sesion abierta sobre su casilla.
+/// Coloca cada sesion abierta sobre su casilla, o dibuja en ella su miniatura.
 #[tauri::command(async)]
 pub fn colocar_mosaico(
     motor: Estado,
     mosaico: State<Arc<Mosaico>>,
     casillas: Vec<Casilla>,
     ampliada: Option<String>,
+    miniaturas: bool,
 ) {
-    mosaico.colocar(&motor, casillas, ampliada)
+    mosaico.colocar(&motor, casillas, ampliada, miniaturas)
 }
 
 /// Prepara la ventana para el mosaico, o suelta los navegadores al salir de el.

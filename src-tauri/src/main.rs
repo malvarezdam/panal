@@ -7,6 +7,8 @@ mod bandeja;
 mod browsers;
 mod cleanup;
 mod commands;
+mod componentes;
+mod equipo;
 mod error;
 mod launcher;
 mod mosaico;
@@ -127,6 +129,12 @@ fn main() {
             commands::listar_navegadores,
             commands::listar_sesiones,
             commands::crear_sesion,
+            commands::crear_varias,
+            commands::abrir_en_tanda,
+            commands::comprobar_pagina,
+            commands::listar_grupos,
+            commands::nombrar_grupo,
+            commands::leer_memoria,
             commands::abrir_temporal,
             commands::conservar_sesion,
             commands::leer_ajustes,

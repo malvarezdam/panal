@@ -1,9 +1,12 @@
 //! Une el almacen, el lanzador y el borrado, y sabe que sesiones estan abiertas.
 
+use crate::browsers::Navegador;
 use crate::cleanup::{self, Tamano};
+use crate::componentes;
+use crate::equipo;
 use crate::error::{falla, Falla};
-use crate::launcher::{self, Procesos, Vigilado};
-use crate::store::{Almacen, DatosSesion, Sesion};
+use crate::launcher::{self, Foto, Procesos, Vigilado};
+use crate::store::{validar_url, Almacen, DatosSesion, Sesion};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -16,6 +19,9 @@ const ARRANQUE: Duration = Duration::from_secs(15);
 const INTENTOS_RECOGER: u32 = 60;
 /// Con el equipo muy cargado, Windows puede retener los archivos varios segundos tras cerrar.
 const ESPERA_BORRADO: Duration = Duration::from_secs(15);
+/// Lo que una tanda espera a que la primera sesion de Brave descargue sus listas.
+const ESPERA_COMPONENTES: Duration = Duration::from_secs(45);
+const ENTRE_ALIVIOS: Duration = Duration::from_secs(8);
 const ESPERA_CIERRE: Duration = Duration::from_secs(20);
 
 /// Marca de que la ventana se cerro encogida en el mosaico.
@@ -29,8 +35,8 @@ struct Abierta {
 }
 
 impl Abierta {
-    fn activa(&self) -> bool {
-        launcher::tiene_ventana(self.pid) || self.arrancando()
+    fn activa(&self, foto: &Foto) -> bool {
+        foto.tiene(self.pid) || self.arrancando()
     }
 
     fn arrancando(&self) -> bool {
@@ -64,6 +70,8 @@ pub struct Motor {
     ultimas: Mutex<Vec<String>>,
     /// Impide, por ejemplo, abrir una sesion mientras se borra.
     operacion: Mutex<()>,
+    /// Ultima vez que se comprimio la memoria de las sesiones.
+    aliviado: Mutex<Option<Instant>>,
     al_cerrar: Box<dyn Fn(&str) + Send + Sync>,
 }
 
@@ -86,6 +94,7 @@ impl Motor {
             abiertas: Mutex::default(),
             ultimas: Mutex::default(),
             operacion: Mutex::default(),
+            aliviado: Mutex::default(),
             al_cerrar: Box::new(al_cerrar),
         });
         // Reconoce las sesiones que quedaron abiertas de una ejecucion anterior y recoge
@@ -144,13 +153,14 @@ impl Motor {
     }
 
     pub fn listar(&self) -> Vec<Vista> {
+        let foto = Foto::tomar();
         let abiertas = tomar(&self.abiertas);
         tomar(&self.almacen)
             .sesiones()
             .iter()
             .map(|s| Vista {
                 sesion: s.clone(),
-                abierta: abiertas.get(&s.id).is_some_and(Abierta::activa),
+                abierta: abiertas.get(&s.id).is_some_and(|a| a.activa(&foto)),
                 con_datos: self.carpeta(s).exists(),
             })
             .collect()
@@ -158,6 +168,60 @@ impl Motor {
 
     pub fn crear(&self, datos: DatosSesion) -> Result<Sesion, Falla> {
         tomar(&self.almacen).crear(datos, false)
+    }
+
+    pub fn crear_varias(
+        &self,
+        cantidad: usize,
+        datos: DatosSesion,
+        colores: &[String],
+    ) -> Result<Vec<Sesion>, Falla> {
+        tomar(&self.almacen).crear_varias(cantidad, datos, colores)
+    }
+
+    pub fn grupos(&self) -> Vec<String> {
+        tomar(&self.almacen).grupos().to_vec()
+    }
+
+    pub fn nombrar_grupo(&self, grupo: u8, nombre: &str) -> Result<(), Falla> {
+        tomar(&self.almacen).nombrar_grupo(grupo, nombre)
+    }
+
+    /// Abre una sesion como parte de una tanda: espera a que el equipo tenga con que y a que
+    /// aparezca su ventana, para no lanzar decenas de navegadores de golpe.
+    /// Si ya estaba abierta, solo le anade la pagina pedida.
+    pub fn abrir_en_tanda(self: &Arc<Self>, id: &str, pagina: Option<&str>) -> Result<(), Falla> {
+        let pagina = pagina.map(validar_url).transpose()?;
+        let activa = |foto: &Foto| {
+            let abiertas = tomar(&self.abiertas);
+            abiertas
+                .get(id)
+                .map(|a| (a.activa(foto), foto.tiene(a.pid)))
+        };
+        let ya = activa(&Foto::tomar()).is_some_and(|(activa, _)| activa);
+        if ya && pagina.is_none() {
+            return Ok(());
+        }
+        if !ya {
+            self.esperar_componentes(id);
+            equipo::esperar_recursos(|| {
+                // Si se acaba de hacer, repetirlo solo daria trabajo al disco.
+                let mut ultimo = tomar(&self.aliviado);
+                if ultimo.is_none_or(|t| t.elapsed() > ENTRE_ALIVIOS) {
+                    let pids: Vec<_> = self.abiertas().iter().map(|a| a.1).collect();
+                    launcher::aliviar(&pids);
+                    *ultimo = Some(Instant::now());
+                }
+            })?;
+        }
+        self.abrir_en(id, false, pagina.as_deref())?;
+        let inicio = Instant::now();
+        while inicio.elapsed() < ARRANQUE
+            && activa(&Foto::tomar()).is_some_and(|(_, ventana)| !ventana)
+        {
+            thread::sleep(Duration::from_millis(100));
+        }
+        Ok(())
     }
 
     /// Crea y abre una sesion que se borra sola al cerrarla.
@@ -196,6 +260,46 @@ impl Motor {
 
     /// Abre la sesion, o enfoca su ventana si ya estaba abierta.
     pub fn abrir(self: &Arc<Self>, id: &str, nueva_ventana: bool) -> Result<Apertura, Falla> {
+        self.abrir_en(id, nueva_ventana, None)
+    }
+
+    /// Carpeta de otra sesion de Brave con las listas de bloqueo ya descargadas.
+    fn con_componentes(&self) -> Option<PathBuf> {
+        let sesiones = tomar(&self.almacen).sesiones().to_vec();
+        sesiones
+            .iter()
+            .filter(|s| s.navegador == Navegador::Brave && !s.temporal)
+            .map(|s| self.carpeta(s))
+            .find(|c| componentes::listos(c))
+    }
+
+    /// Si otra sesion de Brave las esta descargando, conviene esperarla: con muchas sesiones
+    /// nuevas se ahorran gigas.
+    fn esperar_componentes(&self, id: &str) {
+        let estrena = |s: &Sesion| s.navegador == Navegador::Brave && !self.carpeta(s).exists();
+        if !self.sesion(id).is_ok_and(|s| estrena(&s)) {
+            return;
+        }
+        let inicio = Instant::now();
+        while inicio.elapsed() < ESPERA_COMPONENTES && self.con_componentes().is_none() {
+            let abiertas: Vec<_> = self.abiertas().into_iter().map(|(id, _)| id).collect();
+            let hay_otra = tomar(&self.almacen).sesiones().iter().any(|s| {
+                s.navegador == Navegador::Brave && !s.temporal && abiertas.contains(&s.id)
+            });
+            if !hay_otra {
+                return;
+            }
+            thread::sleep(Duration::from_millis(500));
+        }
+    }
+
+    /// Con `pagina`, una sesion ya abierta la muestra en una pestana nueva.
+    fn abrir_en(
+        self: &Arc<Self>,
+        id: &str,
+        nueva_ventana: bool,
+        pagina: Option<&str>,
+    ) -> Result<Apertura, Falla> {
         self.esperar_apagado(id);
         let _op = tomar(&self.operacion);
         let sesion = self.sesion(id)?;
@@ -204,7 +308,7 @@ impl Motor {
             self.recoger(&sesion, Duration::ZERO);
         }
         let carpeta = self.carpeta(&sesion);
-        if let (Some(pid), false) = (pid, nueva_ventana) {
+        if let (Some(pid), false) = (pid, nueva_ventana || pagina.is_some()) {
             if launcher::enfocar(pid) {
                 return Ok(Apertura::Enfocada);
             }
@@ -219,12 +323,21 @@ impl Motor {
                 return Ok(Apertura::Enfocada);
             }
         }
+        if sesion.navegador == Navegador::Brave && !carpeta.exists() {
+            if let Some(Err(e)) = self
+                .con_componentes()
+                .map(|o| componentes::copiar(&o, &carpeta))
+            {
+                eprintln!("No se pudieron reutilizar los componentes: {e}");
+            }
+        }
         std::fs::create_dir_all(&carpeta).map_err(|e| falla("carpeta_datos", e))?;
         let nuevo = launcher::abrir(
             &sesion,
             &carpeta,
             nueva_ventana,
             carpeta.join(ENCOGIDA).exists(),
+            pagina,
         )?;
         // Si ya habia un proceso, el nuevo solo le pasa el encargo y termina.
         if pid.is_none() {
@@ -245,10 +358,11 @@ impl Motor {
 
     /// Comprueba las ventanas. Devuelve si cambio el conjunto de sesiones abiertas.
     pub fn refrescar(&self) -> bool {
+        let foto = Foto::tomar();
         let mut activas = Vec::new();
         for (id, a) in tomar(&self.abiertas).iter_mut() {
-            a.vista |= launcher::tiene_ventana(a.pid);
-            if a.activa() {
+            a.vista |= foto.tiene(a.pid);
+            if a.activa(&foto) {
                 activas.push(id.clone());
             }
         }
@@ -319,7 +433,9 @@ impl Motor {
     fn esperar_apagado(&self, id: &str) {
         let inicio = Instant::now();
         while inicio.elapsed() < ESPERA_CIERRE
-            && tomar(&self.abiertas).get(id).is_some_and(|a| !a.activa())
+            && tomar(&self.abiertas)
+                .get(id)
+                .is_some_and(|a| !a.activa(&Foto::tomar()))
         {
             thread::sleep(Duration::from_millis(100));
         }
@@ -396,7 +512,6 @@ impl Motor {
 #[cfg(test)]
 mod pruebas {
     use super::*;
-    use crate::browsers::Navegador;
     use std::sync::mpsc;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         IsIconic, PostMessageW, ShowWindow, SW_HIDE, SW_MINIMIZE, WM_CLOSE,
@@ -407,7 +522,7 @@ mod pruebas {
             nombre: "Prueba".into(),
             color: "#3e63dd".into(),
             navegador,
-            url_inicial: None,
+            ..DatosSesion::default()
         }
     }
 

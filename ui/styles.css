@@ -51,9 +51,8 @@ button:hover { background: var(--realce); }
 .destructivo:hover { --base-hover: var(--peligro); }
 
 #lateral { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-header { display: flex; gap: 8px; padding: 12px; }
-header button { flex: none; padding: 7px 10px; }
-#buscar { min-width: 0; }
+header { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+header button { flex: 1; padding: 7px 10px; }
 main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
 
 #lista { list-style: none; margin: 0; padding: 0; }
@@ -88,6 +87,15 @@ main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
 .mas { flex: none; width: 34px; height: 34px; margin-right: 6px; padding: 0; border-radius: 6px; font-size: 18px; line-height: 1; color: var(--suave); }
 .mas:hover, .mas[aria-expanded="true"] { background: var(--borde); color: var(--texto); }
 
+.grupo { display: flex; align-items: center; margin-top: 6px; border-radius: 8px; }
+.grupo button { background: none; border: 0; }
+.plegar { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; text-align: left; font-size: 12px; color: var(--suave); }
+.plegar:hover { background: var(--realce); }
+.plegar::before { content: "▾"; width: 10px; }
+.plegar[aria-expanded="false"]::before { content: "▸"; }
+.nombre-grupo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--texto); }
+.cuenta, .plegar .abierta { flex: none; }
+
 .vacio { margin: 48px 24px; text-align: center; color: var(--suave); }
 
 #aviso {
@@ -99,6 +107,9 @@ main { flex: 1; overflow-y: auto; padding: 0 6px 12px; }
 }
 
 #aviso.bien { border-color: var(--activo); }
+
+#tanda, #filtro { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--borde); }
+#tanda span, #filtro select { flex: 1; min-width: 0; }
 
 footer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--borde); }
 #ver-mosaico { flex: 1; min-width: 0; padding-inline: 6px; }
@@ -117,10 +128,15 @@ select { padding: 6px 8px; background: var(--panel); border: 1px solid var(--bor
 .barra button { width: 26px; height: 24px; padding: 0; border: 0; background: none; font-size: 14px; line-height: 1; }
 .barra button:hover { background: rgb(255 255 255 / .22); }
 .barra button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+.miniaturas { gap: 3px !important; }
+.miniaturas .casilla:not(.ampliada) .barra { height: 20px; padding-left: 6px; }
+.miniaturas .casilla:not(.ampliada) .barra .nombre { font-size: 11px; }
+.miniaturas .casilla:not(.ampliada) .barra button { width: 20px; height: 18px; font-size: 11px; }
+.miniaturas .casilla:not(.ampliada) .hueco { font-size: 11px; cursor: pointer; }
 .hueco { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--suave); }
 #mosaico > .vacio { position: absolute; inset: 40% 0 auto; margin: 0; }
 
-#menu {
+.menu {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -132,10 +148,10 @@ select { padding: 6px 8px; background: var(--panel); border: 1px solid var(--bor
   border-radius: 8px;
   box-shadow: 0 6px 20px rgb(0 0 0 / .22);
 }
-#menu button { display: block; width: 100%; padding: 6px 10px; border: 0; text-align: left; }
-#menu button:focus { background: var(--realce); outline: none; }
-#menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--borde); }
-#menu .peligro { color: var(--peligro); }
+.menu button { display: block; width: 100%; padding: 6px 10px; border: 0; text-align: left; }
+.menu button:focus { background: var(--realce); outline: none; }
+.menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--borde); }
+.menu .peligro { color: var(--peligro); }
 
 dialog {
   width: min(360px, calc(100vw - 24px));
@@ -151,7 +167,8 @@ h2 { margin: 0 0 14px; font-size: 16px; overflow-wrap: anywhere; }
 dialog p { margin: 0; }
 label, legend { display: block; margin-bottom: 5px; padding: 0; font-weight: 600; }
 .nota { color: var(--suave); font-size: 12px; font-weight: 400; }
-#nombre { margin-bottom: 14px; }
+#formulario > form > :is(#nombre, #grupo), #dialogo-varias :is(select, input) { width: 100%; margin-bottom: 14px; }
+.alerta { color: var(--peligro); }
 fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 
 #colores { display: flex; flex-wrap: wrap; gap: 8px; }
