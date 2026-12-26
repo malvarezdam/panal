@@ -18,6 +18,7 @@ const RESERVA = 2 * 2 ** 30;
 
 let sesiones = [];
 let grupos = []; // nombre de cada grupo; vacio si conserva el suyo
+let plantillas = []; // configuraciones guardadas para crear sesiones
 let plegados = new Set(JSON.parse(localStorage.getItem('plegados') ?? '[]'));
 let verGrupo = null; // grupo que muestra el mosaico; null si todos
 let miniaturas = false; // el mosaico muestra copias reducidas en vez de las ventanas
@@ -34,12 +35,13 @@ let ajustes = {}; // ver src-tauri/src/ajustes.rs
 /* ---------- Lista ---------- */
 
 async function recargar() {
-  const [nuevas, nombres] = await Promise.all([invoke('listar_sesiones'), invoke('listar_grupos')]);
+  const [nuevas, nombres, modelos] = await Promise.all([invoke('listar_sesiones'), invoke('listar_grupos'), invoke('listar_plantillas')]);
   // Redibujar sin cambios perderia un clic en curso: al pulsar en la app desde otra
   // ventana, esta recibe el foco (y recarga) entre que el boton baja y sube.
   const iguales = JSON.stringify([nuevas, nombres]) === JSON.stringify([sesiones, grupos]);
   sesiones = nuevas;
   grupos = nombres;
+  plantillas = modelos;
   if (!iguales || !$('lista').children.length) pintar();
   if (!iguales) medir();
 }
@@ -397,11 +399,7 @@ const ACCIONES_GRUPO = {
   pagina: (g) => dialogoVarias(g),
   cerrar: (g) => cerrarTodas(delGrupo(g)),
   nombrar: (g) => {
-    $('nombre-grupo').value = grupos[g - 1];
-    $('nombre-grupo').placeholder = t('grupo', g);
-    $('error-nombrar').textContent = '';
-    $('nombrar').showModal();
-    $('nombre-grupo').select();
+    pedirNombre(t('nombre_grupo'), grupos[g - 1], t('grupo', g), (nombre) => invoke('nombrar_grupo', { grupo: g, nombre }));
   },
   eliminar: async (g) => {
     await hacer(async () => {});
@@ -416,10 +414,29 @@ const ACCIONES_GRUPO = {
     });
   },
 };
+
+/** Cuadro con un solo nombre, para un grupo o una plantilla. `alEscribir` ajusta la nota y el boton. */
+let guardarNombre = null;
+function pedirNombre(titulo, valor, ejemplo, guardar, alEscribir = () => {}) {
+  guardarNombre = guardar;
+  $('titulo-nombrar').textContent = titulo;
+  $('nombre-grupo').value = valor;
+  $('nombre-grupo').placeholder = ejemplo;
+  $('nota-nombrar').textContent = '';
+  $('guardar-nombre').textContent = t('guardar');
+  $('guardar-nombre').disabled = false;
+  $('nombre-grupo').oninput = () => {
+    $('error-nombrar').textContent = '';
+    alEscribir($('nombre-grupo').value.trim());
+  };
+  $('nombre-grupo').oninput();
+  $('nombrar').showModal();
+  $('nombre-grupo').select();
+}
 $('nombrar').querySelector('form').onsubmit = async (e) => {
   e.preventDefault();
   try {
-    await invoke('nombrar_grupo', { grupo: elegido, nombre: $('nombre-grupo').value });
+    await guardarNombre($('nombre-grupo').value);
     $('nombrar').close();
     await recargar();
   } catch (error) {
@@ -463,6 +480,15 @@ const ACCIONES = {
   conservar: (s) => abrirFormulario(s),
   editar: (s) => abrirFormulario(s),
   duplicar: (s) => hacer(() => invoke('duplicar_sesion', { id: s.id, sufijo: t('copia') })),
+  plantilla: (s) => pedirNombre(t('nombre_plantilla'), s.nombre, '', async (nombre) => {
+    await invoke('guardar_plantilla', { datos: { nombre, color: s.color, navegador: s.navegador, url_inicial: s.url_inicial } });
+    avisar(t('plantilla_lista', nombre.trim()), true);
+  }, (nombre) => {
+    const existe = plantillas.some((p) => p.nombre.toLowerCase() === nombre.toLowerCase());
+    $('nota-nombrar').textContent = t(existe ? 'plantilla_existe' : 'plantilla_nota');
+    $('guardar-nombre').textContent = t(existe ? 'reemplazar' : 'guardar');
+    $('guardar-nombre').disabled = !nombre;
+  }),
   cache: async (s) => {
     const antes = tamanos[s.id]?.cache ?? 0;
     const hecho = await hacer(() => invoke('limpiar_cache', { id: s.id }).then(() => true));
@@ -490,7 +516,7 @@ function abrirMenu(s, r) {
   elegida = s;
   // Una temporal se borra sola al cerrarla: solo se puede guardar, o eliminar si quedo a medias.
   const ocultas = s.temporal
-    ? ['editar', 'duplicar', 'cache', 'vaciar', ...(s.abierta ? ['eliminar'] : [])]
+    ? ['editar', 'duplicar', 'plantilla', 'cache', 'vaciar', ...(s.abierta ? ['eliminar'] : [])]
     : ['conservar'];
   if (!s.abierta) ocultas.push('cerrar');
   const cache = tamanos[s.id]?.cache;
@@ -558,6 +584,59 @@ function mover(botones, paso) {
   botones.at((i + paso) % botones.length)?.focus();
 }
 
+/* ---------- Plantillas ---------- */
+
+/** Rellena la lista de plantillas de un cuadro y la oculta si no hay ninguna. */
+function ponerPlantillas(select) {
+  select.replaceChildren(new Option(t('sin_plantilla'), ''), ...plantillas.map((p) => new Option(p.nombre, p.nombre)));
+  select.parentElement.hidden = !plantillas.length;
+}
+const plantillaDe = (select) => plantillas.find((p) => p.nombre === select.value);
+
+/** «Correo», «Correo 2», «Correo 3»… hasta dar con uno sin usar. */
+function nombreLibre(base) {
+  let nombre = base;
+  for (let n = 2; sesiones.some((s) => s.nombre === nombre); n++) nombre = `${[...base].slice(0, 56).join('')} ${n}`;
+  return nombre;
+}
+
+$('plantilla').onchange = () => {
+  const p = plantillaDe($('plantilla'));
+  $('nombre').value = p ? nombreLibre(p.nombre) : '';
+  $('url').value = p?.url_inicial ?? '';
+  // Si ese navegador ya no esta, se queda el que habia.
+  for (const radio of $('formulario').querySelectorAll('[type="radio"]')) {
+    if (radio.value === p?.[radio.name]) radio.checked = true;
+  }
+};
+$('plantilla-varias').onchange = () => {
+  const p = plantillaDe($('plantilla-varias'));
+  $('nombre-varias').value = p ? [...p.nombre].slice(0, 55).join('') : t('sesion');
+  $('url-varias').value = p?.url_inicial ?? '';
+  if (instalados.some((i) => i.navegador === p?.navegador)) $('navegador-varias').value = p.navegador;
+  ajustarVarias();
+};
+
+function pintarPlantillas() {
+  $('sin-plantillas').hidden = plantillas.length > 0;
+  $('plantillas').replaceChildren(...plantillas.map((p) => {
+    const li = nodo('div', 'atajo');
+    const quitar = nodo('button', '', '✕');
+    quitar.title = quitar.ariaLabel = t('plantilla_quitar', p.nombre);
+    quitar.onclick = async () => {
+      if (!(await confirmar(t('plantilla_quitar_titulo', p.nombre), t('plantilla_quitar_texto'), t('eliminar_boton')))) return;
+      await ajustar(async () => {
+        await invoke('quitar_plantilla', { nombre: p.nombre });
+        await recargar();
+      });
+    };
+    const nombre = nodo('span', '', p.nombre);
+    nombre.title = [p.nombre, NAVEGADORES[p.navegador], p.url_inicial].filter(Boolean).join(' · ');
+    li.append(nombre, quitar);
+    return li;
+  }));
+}
+
 /* ---------- Formulario ---------- */
 
 function opcion(grupo, valor, etiqueta) {
@@ -605,13 +684,15 @@ function abrirFormulario(s = null) {
   }));
   $('nota-navegador').textContent = s?.con_datos
     ? t(s.temporal ? 'conservar_nota' : 'navegador_nota')
-    : navegadores.length > 1 ? t(`consejo_${navegadores[0]}`) : '';
+    : navegadores.length > 1 && (s || !plantillas.length) ? t(`consejo_${navegadores[0]}`) : '';
   $('titulo-formulario').textContent = t(s?.temporal ? 'conservar_sesion' : s ? 'editar_sesion' : 'nueva_sesion');
   $('guardar').textContent = t(s ? 'guardar' : 'crear');
   // Solo los grupos con sitio, y el suyo.
   const conSitio = grupos.map((_, i) => i + 1).filter((g) => g === s?.grupo || delGrupo(g).length < POR_GRUPO);
   $('grupo').replaceChildren(...conSitio.map((g) => new Option(`${nombreGrupo(g)} (${delGrupo(g).length}/${POR_GRUPO})`, g)));
   $('grupo').value = s?.grupo || conSitio[0];
+  ponerPlantillas($('plantilla'));
+  if (s) $('con-plantilla').hidden = true;
   $('nombre').value = s?.nombre ?? '';
   $('url').value = s?.url_inicial ?? '';
   $('error-formulario').textContent = '';
@@ -674,6 +755,7 @@ async function dialogoVarias(origen) {
   );
   $('origen').selectedIndex = 0;
   if (origen) $('origen').value = origen;
+  ponerPlantillas($('plantilla-varias'));
   $('nombre-varias').value = t('sesion');
   $('navegador-varias').replaceChildren(...instalados.map((i) => new Option(NAVEGADORES[i.navegador], i.navegador)));
   $('url-varias').value = '';
@@ -694,6 +776,7 @@ function ajustarVarias(cambiaOrigen = false) {
   $('cantidad').max = maximo;
   $('maximo').textContent = t('maximo', maximo);
   $('solo-nuevas').hidden = !nuevas;
+  $('con-plantilla-varias').hidden = !nuevas || !plantillas.length;
   const n = Math.min(Math.trunc($('cantidad').valueAsNumber) || 0, maximo);
   $('abrir-varias').textContent = t('abrir_n', n);
   $('abrir-varias').disabled = n < 1;
@@ -722,8 +805,10 @@ $('dialogo-varias').querySelector('form').onsubmit = async (e) => {
   try {
     let lista, pagina = null;
     if ($('origen').value === 'nuevas') {
-      const datos = { nombre: $('nombre-varias').value.trim() || t('sesion'), color: COLORES[0], navegador: $('navegador-varias').value, url_inicial: url };
-      lista = await invoke('crear_varias', { cantidad: n, datos, colores: COLORES });
+      const plantilla = plantillaDe($('plantilla-varias'));
+      const datos = { nombre: $('nombre-varias').value.trim() || t('sesion'), color: plantilla?.color ?? COLORES[0], navegador: $('navegador-varias').value, url_inicial: url };
+      // Con plantilla todas llevan su color; sin ella, uno por grupo.
+      lista = await invoke('crear_varias', { cantidad: n, datos, colores: plantilla ? [] : COLORES });
       await recargar();
     } else {
       lista = elegirGuardadas(n);
@@ -764,6 +849,7 @@ async function pintarAjustes() {
   for (const b of $('ajustes').querySelectorAll('[data-quitar]')) b.disabled = !ajustes[b.dataset.quitar];
   $('navegador-temporal').replaceChildren(...instalados.map((i) => new Option(NAVEGADORES[i.navegador], i.navegador)));
   $('navegador-temporal').value = navegadorTemporal();
+  pintarPlantillas();
 }
 
 /** Reintenta los atajos: el programa que ocupaba uno pudo cerrarse. */

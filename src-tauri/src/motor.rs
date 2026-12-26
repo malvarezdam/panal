@@ -6,7 +6,7 @@ use crate::componentes;
 use crate::equipo;
 use crate::error::{falla, Falla};
 use crate::launcher::{self, Foto, Procesos, Vigilado};
-use crate::store::{validar_url, Almacen, DatosSesion, Sesion};
+use crate::store::{validar_url, Almacen, DatosSesion, Plantilla, Sesion};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -177,6 +177,18 @@ impl Motor {
         colores: &[String],
     ) -> Result<Vec<Sesion>, Falla> {
         tomar(&self.almacen).crear_varias(cantidad, datos, colores)
+    }
+
+    pub fn plantillas(&self) -> Vec<Plantilla> {
+        tomar(&self.almacen).plantillas().to_vec()
+    }
+
+    pub fn guardar_plantilla(&self, datos: DatosSesion) -> Result<(), Falla> {
+        tomar(&self.almacen).guardar_plantilla(datos)
+    }
+
+    pub fn quitar_plantilla(&self, nombre: &str) -> Result<(), Falla> {
+        tomar(&self.almacen).quitar_plantilla(nombre)
     }
 
     pub fn grupos(&self) -> Vec<String> {

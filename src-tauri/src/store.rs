@@ -42,12 +42,23 @@ pub struct DatosSesion {
     pub grupo: Option<u8>,
 }
 
+/// Configuracion guardada para crear sesiones iguales. No lleva cuentas ni datos.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Plantilla {
+    pub nombre: String,
+    pub color: String,
+    pub navegador: Navegador,
+    pub url_inicial: Option<String>,
+}
+
 #[derive(Default, Serialize, Deserialize)]
 struct Archivo {
     version: u32,
     /// Nombres puestos por el usuario; vacio si el grupo conserva el suyo.
     #[serde(default)]
     grupos: Vec<String>,
+    #[serde(default)]
+    plantillas: Vec<Plantilla>,
     /// El orden de la lista es el orden en que se muestran.
     sesiones: Vec<Sesion>,
 }
@@ -55,6 +66,7 @@ struct Archivo {
 pub struct Almacen {
     ruta: PathBuf,
     grupos: Vec<String>,
+    plantillas: Vec<Plantilla>,
     sesiones: Vec<Sesion>,
 }
 
@@ -94,8 +106,43 @@ impl Almacen {
         Ok(Self {
             ruta,
             grupos,
+            plantillas: archivo.plantillas,
             sesiones,
         })
+    }
+
+    pub fn plantillas(&self) -> &[Plantilla] {
+        &self.plantillas
+    }
+
+    /// Guarda una plantilla, por orden alfabetico. Sustituye a la que tenga el mismo nombre.
+    pub fn guardar_plantilla(&mut self, datos: DatosSesion) -> Result<(), Falla> {
+        let datos = validar(datos)?;
+        let clave = |p: &Plantilla| p.nombre.to_lowercase();
+        let nueva = Plantilla {
+            nombre: datos.nombre,
+            color: datos.color,
+            navegador: datos.navegador,
+            url_inicial: datos.url_inicial,
+        };
+        let mut lista = self.plantillas.clone();
+        lista.retain(|p| clave(p) != clave(&nueva));
+        lista.push(nueva);
+        lista.sort_by_key(clave);
+        self.cambiar_plantillas(lista)
+    }
+
+    pub fn quitar_plantilla(&mut self, nombre: &str) -> Result<(), Falla> {
+        let mut lista = self.plantillas.clone();
+        lista.retain(|p| p.nombre != nombre);
+        self.cambiar_plantillas(lista)
+    }
+
+    fn cambiar_plantillas(&mut self, lista: Vec<Plantilla>) -> Result<(), Falla> {
+        self.escribir(&self.grupos, &lista, &self.sesiones)
+            .map_err(|e| falla("lista_guardar", e))?;
+        self.plantillas = lista;
+        Ok(())
     }
 
     pub fn grupos(&self) -> &[String] {
@@ -113,7 +160,7 @@ impl Almacen {
         }
         let mut grupos = self.grupos.clone();
         grupos[usize::from(grupo) - 1] = nombre.into();
-        self.escribir(&grupos, &self.sesiones)
+        self.escribir(&grupos, &self.plantillas, &self.sesiones)
             .map_err(|e| falla("lista_guardar", e))?;
         self.grupos = grupos;
         Ok(())
@@ -277,16 +324,22 @@ impl Almacen {
     fn cambiar(&mut self, cambio: impl FnOnce(&mut Vec<Sesion>)) -> Result<(), Falla> {
         let mut lista = self.sesiones.clone();
         cambio(&mut lista);
-        self.escribir(&self.grupos, &lista)
+        self.escribir(&self.grupos, &self.plantillas, &lista)
             .map_err(|e| falla("lista_guardar", e))?;
         self.sesiones = lista;
         Ok(())
     }
 
-    fn escribir(&self, grupos: &[String], lista: &[Sesion]) -> std::io::Result<()> {
+    fn escribir(
+        &self,
+        grupos: &[String],
+        plantillas: &[Plantilla],
+        lista: &[Sesion],
+    ) -> std::io::Result<()> {
         let json = serde_json::to_vec_pretty(&Archivo {
             version: VERSION,
             grupos: grupos.to_vec(),
+            plantillas: plantillas.to_vec(),
             sesiones: lista.to_vec(),
         })?;
         let provisional = self.ruta.with_extension("json.tmp");
@@ -462,6 +515,33 @@ mod pruebas {
         let b = Almacen::cargar(dir.path()).unwrap();
         assert_eq!(b.grupos()[2], "Clientes");
         assert_eq!(b.sesiones(), a.sesiones());
+    }
+
+    #[test]
+    fn guarda_sustituye_y_quita_plantillas() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = Almacen::cargar(dir.path()).unwrap();
+        a.guardar_plantilla(datos("Tienda")).unwrap();
+        a.guardar_plantilla(datos(" Correo ")).unwrap();
+        let otra = DatosSesion {
+            url_inicial: None,
+            ..datos("TIENDA")
+        };
+        a.guardar_plantilla(otra).unwrap();
+        assert!(a.guardar_plantilla(datos(" ")).is_err());
+        // Los demas cambios no las pierden.
+        a.crear(datos("Uno"), false).unwrap();
+        a.nombrar_grupo(1, "Clientes").unwrap();
+        let mut b = Almacen::cargar(dir.path()).unwrap();
+        let ver = |a: &Almacen| {
+            let una = |p: &Plantilla| (p.nombre.clone(), p.url_inicial.is_some());
+            a.plantillas().iter().map(una).collect::<Vec<_>>()
+        };
+        assert_eq!(ver(&b), [("Correo".into(), true), ("TIENDA".into(), false)]);
+        b.quitar_plantilla("Correo").unwrap();
+        let c = Almacen::cargar(dir.path()).unwrap();
+        assert_eq!(ver(&c), [("TIENDA".into(), false)]);
+        assert_eq!((c.sesiones().len(), &*c.grupos()[0]), (1, "Clientes"));
     }
 
     #[test]

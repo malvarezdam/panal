@@ -265,7 +265,7 @@ Todas las tareas están hechas y probadas en la app real con `node pruebas/tempo
 Solo si el uso diario las pide, en este orden:
 
 1. **Grupos:** hecho en la Fase 6a.
-2. **Plantillas:** sesiones nuevas con página inicial y navegador predefinidos.
+2. **Plantillas:** hecho en la Fase 6b.
 3. **Abrir enlace en…:** registrar la app como navegador y elegir la sesión al pulsar un enlace.
 4. **Proxy por sesión:** mediante `--proxy-server`, para quien necesite otra IP.
 5. **Más navegadores:** Vivaldi y Firefox (este último usa otro sistema de perfiles).
@@ -293,6 +293,16 @@ El procesador se midió pocos segundos después de abrirlas, así que puede incl
 **Comprobado el 26-12-2026:** pasan `interfaz`, `mosaico`, `temporales`, `calidad`, `instalador` y los 30 casos de `cargo test -- --include-ignored`. Hubo que adaptar `interfaz` y `mosaico` a los cambios de la 1.1; la app no cambió.
 
 **Sin probar:** 100 navegadores reales a la vez (solo el reparto de 100 casillas, de 222x113 px). El usuario pidió no hacerlo en su PC.
+
+### Fase 6b. Plantillas (versión 1.2)
+
+Hecha el 26-12-2026.
+
+- **Qué guardan:** nombre, página inicial, navegador y color. Nunca cuentas ni datos. Están en `sessions.json`; una lista de la 1.1 se abre sin cambios.
+- **Crear:** menú **⋯** de una sesión > **Guardar como plantilla…**. Repetir un nombre, sin distinguir mayúsculas, avisa y reemplaza.
+- **Usar:** en **Nueva** y en **Varias**. Solo aparece la opción si hay alguna. Lo rellenado se puede cambiar antes de crear.
+- **Quitar:** en **⚙**, con confirmación. Las sesiones creadas con ella se conservan.
+- **Prueba:** `node pruebas/plantillas.mjs`.
 
 ## 5. Orden y dependencias
 

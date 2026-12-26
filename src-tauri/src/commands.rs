@@ -8,7 +8,7 @@ use crate::equipo::{self, Memoria};
 use crate::error::Falla;
 use crate::mosaico::{Casilla, Mosaico};
 use crate::motor::{Apertura, Motor, Vista};
-use crate::store::{validar_url, DatosSesion, Sesion};
+use crate::store::{validar_url, DatosSesion, Plantilla, Sesion};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tauri::{AppHandle, State, WebviewWindow};
@@ -60,6 +60,21 @@ pub fn listar_grupos(motor: Estado) -> Vec<String> {
 #[tauri::command(async)]
 pub fn nombrar_grupo(motor: Estado, grupo: u8, nombre: &str) -> Result<(), Falla> {
     motor.nombrar_grupo(grupo, nombre)
+}
+
+#[tauri::command(async)]
+pub fn listar_plantillas(motor: Estado) -> Vec<Plantilla> {
+    motor.plantillas()
+}
+
+#[tauri::command(async)]
+pub fn guardar_plantilla(motor: Estado, datos: DatosSesion) -> Result<(), Falla> {
+    motor.guardar_plantilla(datos)
+}
+
+#[tauri::command(async)]
+pub fn quitar_plantilla(motor: Estado, nombre: &str) -> Result<(), Falla> {
+    motor.quitar_plantilla(nombre)
 }
 
 #[tauri::command(async)]

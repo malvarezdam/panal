@@ -51,6 +51,7 @@
     <button role="menuitem" data-accion="conservar" data-t="menu_conservar"></button>
     <button role="menuitem" data-accion="editar" data-t="menu_editar"></button>
     <button role="menuitem" data-accion="duplicar" data-t="menu_duplicar"></button>
+    <button role="menuitem" data-accion="plantilla" data-t="menu_plantilla"></button>
     <hr>
     <button role="menuitem" data-accion="cache"></button>
     <button role="menuitem" data-accion="vaciar" data-t="menu_vaciar"></button>
@@ -73,13 +74,21 @@
       <select id="origen"></select>
       <label for="cantidad"><span data-t="cantidad"></span> <span id="maximo" class="nota"></span></label>
       <input id="cantidad" type="number" min="1" step="1">
+      <div id="con-plantilla-varias">
+        <label for="plantilla-varias" data-t="plantilla"></label>
+        <select id="plantilla-varias"></select>
+      </div>
       <label for="url-varias"><span data-t="pagina"></span> <span class="nota" data-t="opcional"></span></label>
       <input id="url-varias" inputmode="url" autocomplete="off" spellcheck="false" placeholder="mail.google.com">
       <div id="solo-nuevas">
-        <label for="nombre-varias" data-t="nombre"></label>
-        <input id="nombre-varias" maxlength="55" autocomplete="off">
-        <label for="navegador-varias" data-t="navegador"></label>
-        <select id="navegador-varias"></select>
+        <div>
+          <label for="nombre-varias" data-t="nombre"></label>
+          <input id="nombre-varias" maxlength="55" autocomplete="off">
+        </div>
+        <div>
+          <label for="navegador-varias" data-t="navegador"></label>
+          <select id="navegador-varias"></select>
+        </div>
       </div>
       <p id="nota-memoria" class="nota"></p>
       <p id="error-varias" class="error" role="alert"></p>
@@ -92,12 +101,13 @@
 
   <dialog id="nombrar" aria-labelledby="titulo-nombrar">
     <form method="dialog" novalidate>
-      <h2 id="titulo-nombrar" data-t="nombre_grupo"></h2>
+      <h2 id="titulo-nombrar"></h2>
       <input id="nombre-grupo" maxlength="60" autocomplete="off" aria-labelledby="titulo-nombrar">
+      <p id="nota-nombrar" class="nota"></p>
       <p id="error-nombrar" class="error" role="alert"></p>
       <div class="botones">
         <button type="button" data-cerrar data-t="cancelar"></button>
-        <button type="submit" class="principal" data-t="guardar"></button>
+        <button type="submit" class="principal" id="guardar-nombre"></button>
       </div>
     </form>
   </dialog>
@@ -105,6 +115,10 @@
   <dialog id="formulario" aria-labelledby="titulo-formulario">
     <form method="dialog" novalidate>
       <h2 id="titulo-formulario"></h2>
+      <div id="con-plantilla">
+        <label for="plantilla" data-t="plantilla"></label>
+        <select id="plantilla"></select>
+      </div>
       <label for="nombre" data-t="nombre"></label>
       <input id="nombre" name="nombre" maxlength="60" autocomplete="off" data-t-placeholder="nombre_ejemplo">
       <label for="grupo" data-t="grupo_campo"></label>
@@ -146,6 +160,9 @@
     <p class="nota" data-t="atajos_nota"></p>
     <label for="navegador-temporal" data-t="navegador_temporal"></label>
     <select id="navegador-temporal"></select>
+    <h3 data-t="plantillas"></h3>
+    <div id="plantillas"></div>
+    <p id="sin-plantillas" class="nota" data-t="sin_plantillas"></p>
     <p id="error-ajustes" class="error" role="alert"></p>
     <div class="botones"><button id="cerrar-ajustes" class="principal" data-t="cerrar"></button></div>
   </dialog>

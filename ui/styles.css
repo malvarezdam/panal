@@ -167,7 +167,9 @@ h2 { margin: 0 0 14px; font-size: 16px; overflow-wrap: anywhere; }
 dialog p { margin: 0; }
 label, legend { display: block; margin-bottom: 5px; padding: 0; font-weight: 600; }
 .nota { color: var(--suave); font-size: 12px; font-weight: 400; }
-#formulario > form > :is(#nombre, #grupo), #dialogo-varias :is(select, input) { width: 100%; margin-bottom: 14px; }
+#formulario > form > :is(#nombre, #grupo), #con-plantilla select, #dialogo-varias :is(select, input) { width: 100%; margin-bottom: 14px; }
+#solo-nuevas:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#solo-nuevas > div { min-width: 0; }
 .alerta { color: var(--peligro); }
 fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 
@@ -193,6 +195,8 @@ fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 h3 { margin: 16px 0 8px; font-size: 14px; }
 .atajo { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .atajo span { flex: 1; min-width: 0; }
+#plantillas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nota-nombrar { margin-top: 8px; }
 .atajo button { padding: 5px 8px; }
 .atajo [data-atajo] { min-width: 112px; }
 .atajo .grabando { border-color: var(--acento); color: var(--acento); }

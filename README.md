@@ -7,7 +7,7 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 ## Instalar
 
 1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
-2. Ejecuta `MultiSesion-Net_1.1.0_x64-setup.exe`. No pide permisos de administrador.
+2. Ejecuta `MultiSesion-Net_1.2.0_x64-setup.exe`. No pide permisos de administrador.
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
 
 ## Usar
@@ -19,6 +19,7 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 | Usar una cuenta sin dejar rastro en la lista | **Temporal** o `Ctrl+Mayús+N`: se borra todo al cerrarla |
 | Quedarme con una temporal | Menú **⋯** > **Conservar sesión…** |
 | Abrir muchas de golpe | **Varias**: elige cuántas, en qué página y si son nuevas o de las guardadas |
+| Repetir página, navegador y color en sesiones nuevas | Menú **⋯** > **Guardar como plantilla…** y luego elígela en **Nueva** o en **Varias**. No copia las cuentas |
 | Abrir, cerrar, renombrar o eliminar un grupo | Menú **⋯** del grupo |
 | Cambiar una sesión de grupo | Menú **⋯** > **Editar** |
 | Ver todas a la vez | **Ver en mosaico**. Si son muchas se ven en miniatura: pulsa una para usarla |
@@ -30,7 +31,7 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 
 Cerrar el panel lo deja como icono junto al reloj. Para salir, haz clic derecho en el icono y elige **Salir**; los navegadores siguen abiertos.
 
-En **⚙** se cambian los atajos, el navegador de las temporales y el inicio con Windows.
+En **⚙** se cambian los atajos, el navegador de las temporales y el inicio con Windows, y se eliminan las plantillas.
 
 **¿Qué navegador elijo?** Brave es el que menos memoria usa con muchas sesiones. La primera descarga unos 41 MB y las siguientes unos 10 MB, porque reutilizan sus listas de bloqueo. Chrome descarga unos 7 MB y usa más memoria.
 
@@ -54,7 +55,7 @@ Puedes guardar hasta 100, en 10 grupos de 10. Lo que limita cuántas caben abier
 
 Están en `%LOCALAPPDATA%\MultiSesionNet`:
 
-- `sessions.json`: la lista de sesiones.
+- `sessions.json`: la lista de sesiones, los grupos y las plantillas.
 - `ajustes.json`: tus preferencias.
 - `sessions\`: los datos de cada sesión.
 - `temp\`: las temporales abiertas.
@@ -86,6 +87,7 @@ Las pruebas de `pruebas/` manejan la app real. Compila antes con `cargo tauri bu
 | `node pruebas/interfaz.mjs` | Lista, formularios y teclado |
 | `node pruebas/mosaico.mjs` | Mosaico |
 | `node pruebas/grupos.mjs` | Grupos, abrir varias y miniaturas |
+| `node pruebas/plantillas.mjs` | Plantillas |
 | `node pruebas/temporales.mjs` | Temporales, bandeja, atajos y ajustes |
 | `node pruebas/calidad.mjs` | Aislamiento, caché, fallos y rendimiento |
 | `powershell -File pruebas/instalador.ps1` | Instalar y desinstalar |

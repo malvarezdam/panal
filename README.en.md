@@ -7,7 +7,7 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 ## Install
 
 1. You need Windows 10 or 11 and at least one of these browsers: Brave, Chrome or Edge.
-2. Run `MultiSesion-Net_1.1.0_x64-setup.exe`. It doesn't ask for administrator rights.
+2. Run `MultiSesion-Net_1.2.0_x64-setup.exe`. It doesn't ask for administrator rights.
 3. The installer isn't signed, so Windows may show “Windows protected your PC”. If you trust whoever gave it to you, select **More info** and then **Run anyway**.
 
 ## Use
@@ -19,6 +19,7 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 | Use an account without leaving it in the list | **Temporary** or `Ctrl+Shift+N`: everything is deleted when you close it |
 | Keep a temporary session | **⋯** menu > **Keep session…** |
 | Open many at once | **Several**: choose how many, on which page, and whether they are new or saved |
+| Reuse a page, browser and color for new sessions | **⋯** menu > **Save as template…**, then pick it in **New** or **Several**. Accounts are not copied |
 | Open, close, rename or delete a group | The group's **⋯** menu |
 | Move a session to another group | **⋯** menu > **Edit** |
 | See them all at once | **Show as grid**. With many, you see thumbnails: select one to use it |
@@ -30,7 +31,7 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 
 Closing the panel leaves an icon next to the clock. To quit, right-click the icon and choose **Quit**; your browsers stay open.
 
-Use **⚙** to change the shortcuts, the browser for temporary sessions and starting with Windows.
+Use **⚙** to change the shortcuts, the browser for temporary sessions and starting with Windows, and to delete templates.
 
 **Which browser should I choose?** Brave uses the least memory with many sessions, and only the first one downloads about 41 MB; later ones download about 10 MB because they reuse its block lists. Chrome downloads about 7 MB and uses more memory.
 
