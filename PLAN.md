@@ -290,7 +290,9 @@ Añadida a petición del usuario el 25-12-2026.
 
 El procesador se midió pocos segundos después de abrirlas, así que puede incluir parte de la carga. El límite fue la memoria que Windows puede prometer (29,1 GB en total), no la RAM.
 
-**Sin probar:** 100 navegadores reales (solo el reparto de 100 casillas, de 222x113 px); y, tras estos cambios, las pruebas `interfaz`, `mosaico`, `temporales`, `calidad` e `instalador`, y los ciclos de `cargo test -- --ignored`. El usuario pidió no seguir probando.
+**Comprobado el 26-12-2026:** pasan `interfaz`, `mosaico`, `temporales`, `calidad`, `instalador` y los 30 casos de `cargo test -- --include-ignored`. Hubo que adaptar `interfaz` y `mosaico` a los cambios de la 1.1; la app no cambió.
+
+**Sin probar:** 100 navegadores reales a la vez (solo el reparto de 100 casillas, de 222x113 px). El usuario pidió no hacerlo en su PC.
 
 ## 5. Orden y dependencias
 

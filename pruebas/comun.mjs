@@ -37,6 +37,7 @@ public static bool Traer(IntPtr h) { keybd_event(0xE8, 0, 0, IntPtr.Zero); keybd
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
 [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out R r, int n);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);
 public static IntPtr App(uint pid) { foreach (var h in Ver(pid)) if (Titulo(h) == "MultiSesion-Net") return h; return IntPtr.Zero; }
 public static string Marco(IntPtr h) { R r; DwmGetWindowAttribute(h, 9, out r, 16); return r.L + "," + r.T + "," + (r.Ri - r.L) + "," + (r.B - r.T); }
 [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);

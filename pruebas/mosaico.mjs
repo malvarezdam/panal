@@ -59,6 +59,10 @@ foreach ($id in ${ids.map((id) => `'${id}'`).join(',')}) { "$(@($t | Where-Objec
   await clic(`.ampliada .barra button`);
 
   await ps(`$h = [V]::App(${app.pid}); [void][V]::ShowWindow($h, 9); Start-Sleep -m 300; [void][V]::Traer($h)`);
+  // En pequeno, 10 sesiones pasan a miniaturas; con sitio, vuelven las ventanas reales.
+  if (N >= 10) await hasta('En una ventana pequena pasan a miniaturas', 'miniaturas === true', 5000);
+  await ps(`[void][V]::MoveWindow([V]::App(${app.pid}), 0, 0, 1900, 1240, $true)`);
+  await hasta('Al agrandarla vuelven las ventanas reales', 'miniaturas === false', 5000);
   await encajan('Siguen a la app al cambiar de tamano', ids, pids);
   const ventana = (await ps(`$h = [V]::App(${app.pid}); [void][V]::ShowWindow($h, 6); $h.ToInt64()`));
   await espera(800);
@@ -82,6 +86,9 @@ foreach ($id in ${ids.map((id) => `'${id}'`).join(',')}) { "$(@($t | Where-Objec
   const sueltas = (await ps(`${pids.slice(1).map((p) => `$h = @([V]::Ver(${p}))[0]; "$([V]::GetWindow($h, 4) -eq [IntPtr]::Zero) $([V]::Marco($h))"`).join('; ')}`)).split(/\r?\n/);
   comprobar('Al salir quedan sueltas y con su tamano', sueltas.every((l) => l.startsWith('True') && Number(l.split(',')[2]) > 700), sueltas[0]);
   const primera = await pidDe(ids[0]);
+  const reabierta = Date.now();
+  while ((await ps(`@([V]::Ver(${primera})).Count`)) === '0' && Date.now() - reabierta < 10000) await espera(200);
+  comprobar('La que se cerro vuelve a tener ventana', (await ps(`@([V]::Ver(${primera})).Count`)) !== '0', `(${Date.now() - reabierta} ms)`);
   const marco = (await ps(`[V]::Marco(@([V]::Ver(${primera}))[0])`));
   comprobar('La que se cerro encogida se abre con tamano normal', Number(marco.split(',')[2]) > 1000, marco);
 

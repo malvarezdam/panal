@@ -95,7 +95,7 @@ $c = $b.Clone((New-Object Drawing.Rectangle 0, 0, ([Math]::Min(900, $b.Width)), 
 
   await accion(1, 'editar');
   comprobar('No deja cambiar de navegador con datos', await js(`document.querySelector('[name=navegador]').disabled && !document.getElementById('nota-navegador').hidden`));
-  await clic('[data-cerrar]');
+  await clic('dialog[open] [data-cerrar]');
 
   // Borrado
   await accion(3, 'eliminar');
