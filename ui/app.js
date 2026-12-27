@@ -18,6 +18,7 @@ const RESERVA = 2 * 2 ** 30;
 
 let sesiones = [];
 let grupos = []; // nombre de cada grupo; vacio si conserva el suyo
+let enlace = null; // direccion pulsada en otro programa, a la espera de sesion
 let plantillas = []; // configuraciones guardadas para crear sesiones
 let plegados = new Set(JSON.parse(localStorage.getItem('plegados') ?? '[]'));
 let verGrupo = null; // grupo que muestra el mosaico; null si todos
@@ -157,7 +158,7 @@ function crearFila(s) {
   nombre.title = s.nombre;
   textos.append(nombre, detalle);
   abrir.append(ficha, textos);
-  abrir.onclick = () => abrirSesion(s);
+  abrir.onclick = () => abrirSesion(s, false, enlace);
 
   const mas = nodo('button', 'mas', '⋯');
   mas.ariaLabel = t('mas_opciones', s.nombre);
@@ -337,8 +338,9 @@ async function hacer(accion) {
   }
 }
 
-async function abrirSesion(s, nuevaVentana = false) {
-  const hecho = await hacer(() => invoke('abrir_sesion', { id: s.id, nuevaVentana }));
+async function abrirSesion(s, nuevaVentana = false, pagina = null) {
+  const hecho = await hacer(() => invoke('abrir_sesion', { id: s.id, nuevaVentana, pagina }));
+  if (hecho && pagina) soltarEnlace(pagina);
   if (conMosaico && hecho) {
     // Se muestra aunque el mosaico este en otro grupo o en miniatura.
     if (verGrupo !== null && s.grupo !== verGrupo) verGrupo = null;
@@ -444,7 +446,7 @@ $('nombrar').querySelector('form').onsubmit = async (e) => {
   }
 };
 
-function abrirTemporal() {
+async function abrirTemporal(pagina = null) {
   const navegador = navegadorTemporal();
   if (!navegador) {
     avisar(t('sin_navegadores'));
@@ -452,8 +454,10 @@ function abrirTemporal() {
   }
   let n = 1;
   while (sesiones.some((s) => s.nombre === `${t('temporal')} ${n}`)) n++;
-  const datos = { nombre: `${t('temporal')} ${n}`, color: COLORES.at(-1), navegador, url_inicial: null };
-  return hacer(() => invoke('abrir_temporal', { datos }));
+  const datos = { nombre: `${t('temporal')} ${n}`, color: COLORES.at(-1), navegador, url_inicial: pagina };
+  const hecho = await hacer(() => invoke('abrir_temporal', { datos }));
+  if (hecho && pagina) soltarEnlace(pagina);
+  return hecho;
 }
 
 /** Cada temporal empieza de cero, asi que por defecto se usa el que menos descarga al crearse. */
@@ -583,6 +587,39 @@ function mover(botones, paso) {
   const i = botones.indexOf(document.activeElement);
   botones.at((i + paso) % botones.length)?.focus();
 }
+
+/* ---------- Enlaces de otros programas ---------- */
+
+/** Mientras hay un enlace, elegir una sesion lo abre en ella. */
+function ponerEnlace(direccion) {
+  enlace = direccion;
+  $('enlace').hidden = !enlace;
+  $('direccion').textContent = $('direccion').title = enlace ?? '';
+}
+/** Pudo llegar otro mientras se abria este. */
+const soltarEnlace = (abierto) => enlace === abierto && ponerEnlace(null);
+$('cancelar-enlace').onclick = () => {
+  ponerEnlace(null);
+  $('buscar').focus();
+};
+
+async function recogerEnlace() {
+  const direccion = await invoke('tomar_enlace');
+  if (!direccion) return;
+  ponerEnlace(direccion);
+  $('buscar').value = '';
+  pintar();
+  if (!document.querySelector('dialog[open]')) $('buscar').focus();
+}
+
+async function pintarEnlaces() {
+  const { registrada, predeterminada } = await invoke('estado_enlaces');
+  $('enlaces').checked = registrada;
+  $('nota-enlaces').textContent = t(!registrada ? 'enlaces_nota' : predeterminada ? 'enlaces_listo' : 'enlaces_falta');
+  $('elegir-en-windows').hidden = !registrada;
+}
+$('enlaces').onchange = (e) => ajustar(() => invoke('registrar_enlaces', { activo: e.target.checked }));
+$('elegir-en-windows').onclick = () => ajustar(() => invoke('elegir_en_windows'));
 
 /* ---------- Plantillas ---------- */
 
@@ -850,6 +887,7 @@ async function pintarAjustes() {
   $('navegador-temporal').replaceChildren(...instalados.map((i) => new Option(NAVEGADORES[i.navegador], i.navegador)));
   $('navegador-temporal').value = navegadorTemporal();
   pintarPlantillas();
+  await pintarEnlaces();
 }
 
 /** Reintenta los atajos: el programa que ocupaba uno pudo cerrarse. */
@@ -899,7 +937,7 @@ for (const b of $('ajustes').querySelectorAll('[data-atajo]')) {
 /* ---------- Teclado ---------- */
 
 $('nueva').onclick = () => nuevaSesion();
-$('temporal').onclick = abrirTemporal;
+$('temporal').onclick = () => abrirTemporal(enlace);
 $('buscar').oninput = pintar;
 
 document.addEventListener('keydown', (e) => {
@@ -908,7 +946,7 @@ document.addEventListener('keydown', (e) => {
   const enBuscar = document.activeElement === $('buscar');
   if (e.ctrlKey && e.key.toLowerCase() === 'n') {
     e.preventDefault();
-    if (e.shiftKey) abrirTemporal();
+    if (e.shiftKey) abrirTemporal(enlace);
     else nuevaSesion();
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
@@ -919,6 +957,8 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     botones[0]?.click();
   } else if (e.key === 'Escape') {
+    // El primer Escape limpia la busqueda; el siguiente descarta el enlace.
+    if (!$('buscar').value) ponerEnlace(null);
     $('buscar').value = '';
     pintar();
     $('buscar').focus();
@@ -956,13 +996,19 @@ $('idioma').onchange = () => {
   await listen('bandeja', desdeFuera);
   // Con el panel oculto las sesiones salen del mosaico; al mostrarlo vuelven.
   await listen('panel-visible', repartir);
+  await listen('enlace', recogerEnlace);
   await listen('sesion-cerrada', () => recargar().then(medir));
   await listen('sesiones-cambiaron', () => recargar());
   // El boton de maximizar del propio navegador amplia su casilla, o la devuelve al mosaico.
   await listen('sesion-maximizada', (e) => ampliar(ampliada === e.payload ? null : e.payload));
-  window.addEventListener('focus', () => recargar());
+  window.addEventListener('focus', () => {
+    recargar();
+    // Al volver de Windows, la eleccion pudo cambiar.
+    if ($('ajustes').open) pintarEnlaces();
+  });
   instalados = await invoke('listar_navegadores');
   await recargar();
+  await recogerEnlace();
   if (!instalados.length) avisar(t('sin_navegadores'));
   const ocupados = await atajosOcupados();
   if (ocupados) avisar(ocupados);

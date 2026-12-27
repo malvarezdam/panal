@@ -7,6 +7,12 @@
 ; La carpeta se cambia de nombre antes de borrarla: si un navegador la esta usando, Windows
 ; lo impide y no se borra nada a medias.
 !macro NSIS_HOOK_POSTUNINSTALL
+  ; Deja de ofrecerse como navegador. Mismos nombres que en enlaces.rs.
+  ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "Software\RegisteredApplications" "MultiSesion-Net"
+    DeleteRegKey HKCU "Software\Clients\StartMenuInternet\MultiSesion-Net"
+    DeleteRegKey HKCU "Software\Classes\MultiSesionNet.Enlace"
+  ${EndIf}
   ${If} $UpdateMode <> 1
   ${AndIf} ${FileExists} "$LOCALAPPDATA\MultiSesionNet\*.*"
     ${If} $LANGUAGE == 1034

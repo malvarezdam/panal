@@ -266,7 +266,7 @@ Solo si el uso diario las pide, en este orden:
 
 1. **Grupos:** hecho en la Fase 6a.
 2. **Plantillas:** hecho en la Fase 6b.
-3. **Abrir enlace en…:** registrar la app como navegador y elegir la sesión al pulsar un enlace.
+3. **Abrir enlace en…:** hecho en la Fase 6c.
 4. **Proxy por sesión:** mediante `--proxy-server`, para quien necesite otra IP.
 5. **Más navegadores:** Vivaldi y Firefox (este último usa otro sistema de perfiles).
 
@@ -303,6 +303,15 @@ Hecha el 26-12-2026.
 - **Usar:** en **Nueva** y en **Varias**. Solo aparece la opción si hay alguna. Lo rellenado se puede cambiar antes de crear.
 - **Quitar:** en **⚙**, con confirmación. Las sesiones creadas con ella se conservan.
 - **Prueba:** `node pruebas/plantillas.mjs`.
+
+### Fase 6c. Abrir enlace en… (versión 1.3)
+
+Hecha el 27-12-2026.
+
+- **Recibir (`enlaces.rs`):** Windows arranca la app con la dirección. Solo se aceptan páginas `http` y `https`, y nunca se abre ninguna sin que el usuario elija sesión. Si llegan varias seguidas, vale la última.
+- **Elegir:** el panel muestra la dirección, y un clic, `Enter` o **Temporal** la abren ahí. `Escape` la descarta.
+- **Registro:** opcional, en **⚙**, y solo para el usuario actual (HKCU). Windows no deja que una app se haga predeterminada sola: el usuario lo confirma en Configuración. No se puede desactivar mientras sea la predeterminada, para no dejar los enlaces sin programa. El desinstalador lo borra.
+- **Pruebas:** `node pruebas/enlaces.mjs`. **Sin probar:** elegirla de verdad como predeterminada en Windows.
 
 ## 5. Orden y dependencias
 

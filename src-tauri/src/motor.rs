@@ -275,6 +275,11 @@ impl Motor {
         self.abrir_en(id, nueva_ventana, None)
     }
 
+    /// Abre la pagina en la sesion; si ya estaba abierta, en una pestana nueva.
+    pub fn abrir_pagina(self: &Arc<Self>, id: &str, pagina: &str) -> Result<Apertura, Falla> {
+        self.abrir_en(id, false, Some(&validar_url(pagina)?))
+    }
+
     /// Carpeta de otra sesion de Brave con las listas de bloqueo ya descargadas.
     fn con_componentes(&self) -> Option<PathBuf> {
         let sesiones = tomar(&self.almacen).sesiones().to_vec();

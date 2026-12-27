@@ -6,8 +6,10 @@ $dir = 'C:\Dev\prueba instalador ñ'
 $datos = "$env:LOCALAPPDATA\MultiSesionNet"
 $clave = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MultiSesion-Net'
 $inicio = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$registradas = 'HKCU:\Software\RegisteredApplications'
+$claves = 'HKCU:\Software\Clients\StartMenuInternet\MultiSesion-Net', 'HKCU:\Software\Classes\MultiSesionNet.Enlace'
 $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\MultiSesion-Net.lnk"
-if ((Test-Path $datos) -or (Test-Path $clave) -or (Test-Path $dir) -or (Get-Process multisesion-net -ErrorAction SilentlyContinue)) {
+if ((Test-Path $datos) -or (Test-Path $clave) -or (Test-Path $claves[0]) -or (Test-Path $claves[1]) -or (Test-Path $dir) -or (Get-Process multisesion-net -ErrorAction SilentlyContinue)) {
   'La app ya esta instalada, abierta o tiene sesiones: no se prueba para no tocarlas.'; exit 2
 }
 Add-Type @'
@@ -44,6 +46,10 @@ try {
   Start-Sleep 4
   Test-Que 'La app instalada funciona' (!$app.HasExited -and (Test-Path $datos))
   Set-ItemProperty $inicio 'MultiSesion-Net' "`"$dir\multisesion-net.exe`" --oculta"
+  # Lo mismo que escribe la app al ofrecerse como navegador (enlaces.rs).
+  if (!(Test-Path $registradas)) { [void](New-Item $registradas -Force) }
+  Set-ItemProperty $registradas 'MultiSesion-Net' 'Software\Clients\StartMenuInternet\MultiSesion-Net\Capabilities'
+  foreach ($c in $claves) { [void](New-Item "$c\prueba" -Force) }
   $sesion = New-Item -ItemType Directory -Force "$datos\sessions\0123456789abcdef0123456789abcdef"
   Set-Content "$sesion\Cookies" 'x'
 
@@ -51,6 +57,7 @@ try {
   Start-Sleep 1
   Test-Que 'Desinstala aunque este abierta' ((Test-Quitada) -and !(Get-Process multisesion-net -ErrorAction SilentlyContinue))
   Test-Que 'Quita el inicio con Windows' (!(Get-ItemProperty $inicio).'MultiSesion-Net')
+  Test-Que 'Deja de ofrecerse como navegador' (!(Get-ItemProperty $registradas).'MultiSesion-Net' -and !(Test-Path $claves[0]) -and !(Test-Path $claves[1]))
   Test-Que 'En silencio conserva las sesiones' (Test-Path "$sesion\Cookies")
 
   Install-App

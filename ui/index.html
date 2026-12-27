@@ -10,6 +10,13 @@
 </head>
 <body>
   <div id="lateral">
+    <div id="enlace" role="status" hidden>
+      <div>
+        <strong data-t="enlace_titulo"></strong>
+        <span id="direccion"></span>
+      </div>
+      <button id="cancelar-enlace" data-t-title="cancelar" data-t-aria-label="cancelar">✕</button>
+    </div>
     <header>
       <input id="buscar" type="search" data-t-placeholder="buscar" data-t-aria-label="buscar" autocomplete="off" spellcheck="false" autofocus>
       <button id="varias" data-t="varias" data-t-title="varias_ayuda"></button>
@@ -160,6 +167,10 @@
     <p class="nota" data-t="atajos_nota"></p>
     <label for="navegador-temporal" data-t="navegador_temporal"></label>
     <select id="navegador-temporal"></select>
+    <h3 data-t="enlaces"></h3>
+    <label class="casilla-ajuste"><input type="checkbox" id="enlaces"> <span data-t="enlaces_activar"></span></label>
+    <p id="nota-enlaces" class="nota"></p>
+    <button id="elegir-en-windows" data-t="enlaces_elegir"></button>
     <h3 data-t="plantillas"></h3>
     <div id="plantillas"></div>
     <p id="sin-plantillas" class="nota" data-t="sin_plantillas"></p>

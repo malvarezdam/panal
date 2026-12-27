@@ -8,6 +8,7 @@ mod browsers;
 mod cleanup;
 mod commands;
 mod componentes;
+mod enlaces;
 mod equipo;
 mod error;
 mod launcher;
@@ -16,6 +17,7 @@ mod motor;
 mod store;
 
 use ajustes::{Preferencias, ATAJO_PANEL, OCULTA};
+use enlaces::Pendiente;
 use error::Falla;
 use mosaico::Mosaico;
 use motor::Motor;
@@ -60,11 +62,18 @@ fn mostrar_error(e: &Falla) {
 }
 
 fn main() {
+    let pendiente = Pendiente::default();
+    pendiente.recibir(std::env::args());
     tauri::Builder::default()
+        .manage(pendiente)
         // Dos copias de la app se sobrescribirian la lista de sesiones.
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !args.iter().any(|a| a == OCULTA) {
                 bandeja::mostrar_panel(app);
+            }
+            let pendiente = app.try_state::<Pendiente>();
+            if pendiente.is_some_and(|p| p.recibir(args)) {
+                let _ = app.emit("enlace", ());
             }
         }))
         .setup(|app| {
@@ -78,6 +87,7 @@ fn main() {
                 std::process::exit(1)
             });
             ajustes::corregir_inicio();
+            enlaces::corregir();
             let mango = app.handle().clone();
             app.manage(Preferencias::cargar(&base, move |atajo| {
                 if atajo == ATAJO_PANEL {
@@ -145,6 +155,10 @@ fn main() {
             commands::activar_atajos,
             commands::inicia_con_windows,
             commands::iniciar_con_windows,
+            commands::tomar_enlace,
+            commands::estado_enlaces,
+            commands::registrar_enlaces,
+            commands::elegir_en_windows,
             commands::actualizar_bandeja,
             commands::mostrar_panel,
             commands::duplicar_sesion,

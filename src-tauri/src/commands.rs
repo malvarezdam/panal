@@ -4,6 +4,7 @@ use crate::ajustes::{self, Ajustes, Preferencias};
 use crate::bandeja::{self, Opcion};
 use crate::browsers::{self, Instalado};
 use crate::cleanup::Tamano;
+use crate::enlaces::{self, Pendiente};
 use crate::equipo::{self, Memoria};
 use crate::error::Falla;
 use crate::mosaico::{Casilla, Mosaico};
@@ -118,6 +119,27 @@ pub fn iniciar_con_windows(activo: bool) -> Result<(), Falla> {
     ajustes::iniciar_con_windows(activo)
 }
 
+/// Entrega, una sola vez, el enlace pulsado en otro programa.
+#[tauri::command(async)]
+pub fn tomar_enlace(pendiente: State<Pendiente>) -> Option<String> {
+    pendiente.tomar()
+}
+
+#[tauri::command(async)]
+pub fn estado_enlaces() -> enlaces::Estado {
+    enlaces::estado()
+}
+
+#[tauri::command(async)]
+pub fn registrar_enlaces(activo: bool) -> Result<(), Falla> {
+    enlaces::registrar(activo)
+}
+
+#[tauri::command(async)]
+pub fn elegir_en_windows() -> Result<(), Falla> {
+    enlaces::abrir_ajustes_de_windows()
+}
+
 /// Pone en el menu de la bandeja las opciones que decide la interfaz.
 #[tauri::command(async)]
 pub fn actualizar_bandeja(app: AppHandle, opciones: Vec<Opcion>) -> Result<(), Falla> {
@@ -140,8 +162,16 @@ pub fn editar_sesion(motor: Estado, id: &str, datos: DatosSesion) -> Result<Sesi
 }
 
 #[tauri::command(async)]
-pub fn abrir_sesion(motor: Estado, id: &str, nueva_ventana: bool) -> Result<Apertura, Falla> {
-    motor.abrir(id, nueva_ventana)
+pub fn abrir_sesion(
+    motor: Estado,
+    id: &str,
+    nueva_ventana: bool,
+    pagina: Option<&str>,
+) -> Result<Apertura, Falla> {
+    match pagina {
+        Some(pagina) => motor.abrir_pagina(id, pagina),
+        None => motor.abrir(id, nueva_ventana),
+    }
 }
 
 #[tauri::command(async)]

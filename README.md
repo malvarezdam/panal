@@ -7,7 +7,7 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 ## Instalar
 
 1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
-2. Ejecuta `MultiSesion-Net_1.2.0_x64-setup.exe`. No pide permisos de administrador.
+2. Ejecuta `MultiSesion-Net_1.3.0_x64-setup.exe`. No pide permisos de administrador.
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
 
 ## Usar
@@ -26,12 +26,15 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 | Ver solo un grupo en el mosaico | La lista desplegable de abajo a la izquierda |
 | Liberar espacio | Menú **⋯** > **Limpiar caché**. No cierra tus cuentas |
 | Empezar de cero | Menú **⋯** > **Vaciar datos…** |
+| Elegir en qué sesión se abre un enlace de otro programa | Actívalo en **⚙** (ver abajo). Al pulsar el enlace, elige una sesión o **Temporal** |
 | Mostrar el panel desde otro programa | `Ctrl+Alt+M` |
 | Abrir una temporal desde otro programa | `Ctrl+Alt+T` |
 
 Cerrar el panel lo deja como icono junto al reloj. Para salir, haz clic derecho en el icono y elige **Salir**; los navegadores siguen abiertos.
 
 En **⚙** se cambian los atajos, el navegador de las temporales y el inicio con Windows, y se eliminan las plantillas.
+
+**Enlaces de otros programas.** En **⚙**, marca **Ofrecer esta app como navegador**, pulsa **Elegir en Windows…** y pon MultiSesion-Net como predeterminado para HTTP y HTTPS. Desde entonces, los enlaces del correo o de un chat te preguntan en qué sesión abrirse. Para dejarlo, elige antes otro navegador en Windows y luego desmarca la casilla.
 
 **¿Qué navegador elijo?** Brave es el que menos memoria usa con muchas sesiones. La primera descarga unos 41 MB y las siguientes unos 10 MB, porque reutilizan sus listas de bloqueo. Chrome descarga unos 7 MB y usa más memoria.
 
@@ -87,6 +90,7 @@ Las pruebas de `pruebas/` manejan la app real. Compila antes con `cargo tauri bu
 | `node pruebas/interfaz.mjs` | Lista, formularios y teclado |
 | `node pruebas/mosaico.mjs` | Mosaico |
 | `node pruebas/grupos.mjs` | Grupos, abrir varias y miniaturas |
+| `node pruebas/enlaces.mjs` | Enlaces de otros programas |
 | `node pruebas/plantillas.mjs` | Plantillas |
 | `node pruebas/temporales.mjs` | Temporales, bandeja, atajos y ajustes |
 | `node pruebas/calidad.mjs` | Aislamiento, caché, fallos y rendimiento |

@@ -1,9 +1,9 @@
 // Prueba el mosaico en la app real con varias sesiones a la vez.
-// Uso: node pruebas/mosaico.mjs [carpeta para las capturas] [numero de sesiones]
+// Uso: node pruebas/mosaico.mjs [carpeta para las capturas] [numero de sesiones; por defecto, segun la pantalla]
 import path from 'node:path';
 import { app, base, clic, comprobar, delante, espera, hasta, js, pantalla, pidDe, probar, ps } from './comun.mjs';
 
-const N = Number(process.argv[3] ?? 10);
+let N = Number(process.argv[3]);
 
 /** Compara cada casilla con el marco visible de su ventana real. */
 async function descuadre(ids, pids) {
@@ -26,6 +26,8 @@ async function encajan(que, ids, pids, ms = 8000) {
   comprobar(que, d <= 2, `(descuadre maximo ${d} px)`);
 }
 await probar(async () => {
+  // En una pantalla pequena, 10 ya se ven en miniatura: se usan las que caben como ventanas reales.
+  N ||= (await js('screen.width')) >= 1800 ? 10 : 6;
   const ids = await js(`(async () => { const ids = []; for (let i = 0; i < ${N}; i++) { const s = await __TAURI__.core.invoke('crear_sesion', { datos: { nombre: 'Cuenta ' + (i + 1), color: COLORES[i % COLORES.length], navegador: ['chrome', 'edge', ...(instalados.some((x) => x.navegador === 'brave') ? ['brave'] : [])][i] ?? 'chrome', url_inicial: 'https://es.wikipedia.org/wiki/Chile' } }); ids.push(s.id); } await recargar(); return ids; })()`);
   await clic('#ver-mosaico');
   await espera(500);
@@ -60,8 +62,8 @@ foreach ($id in ${ids.map((id) => `'${id}'`).join(',')}) { "$(@($t | Where-Objec
 
   await ps(`$h = [V]::App(${app.pid}); [void][V]::ShowWindow($h, 9); Start-Sleep -m 300; [void][V]::Traer($h)`);
   // En pequeno, 10 sesiones pasan a miniaturas; con sitio, vuelven las ventanas reales.
-  if (N >= 10) await hasta('En una ventana pequena pasan a miniaturas', 'miniaturas === true', 5000);
-  await ps(`[void][V]::MoveWindow([V]::App(${app.pid}), 0, 0, 1900, 1240, $true)`);
+  if (N >= 6) await hasta('En una ventana pequena pasan a miniaturas', 'miniaturas === true', 5000);
+  await ps(`[void][V]::MoveWindow([V]::App(${app.pid}), 0, 0, ${await js('Math.round(screen.availWidth * devicePixelRatio) - 20')}, ${await js('Math.round(screen.availHeight * devicePixelRatio) - 20')}, $true)`);
   await hasta('Al agrandarla vuelven las ventanas reales', 'miniaturas === false', 5000);
   await encajan('Siguen a la app al cambiar de tamano', ids, pids);
   const ventana = (await ps(`$h = [V]::App(${app.pid}); [void][V]::ShowWindow($h, 6); $h.ToInt64()`));

@@ -7,7 +7,7 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 ## Install
 
 1. You need Windows 10 or 11 and at least one of these browsers: Brave, Chrome or Edge.
-2. Run `MultiSesion-Net_1.2.0_x64-setup.exe`. It doesn't ask for administrator rights.
+2. Run `MultiSesion-Net_1.3.0_x64-setup.exe`. It doesn't ask for administrator rights.
 3. The installer isn't signed, so Windows may show “Windows protected your PC”. If you trust whoever gave it to you, select **More info** and then **Run anyway**.
 
 ## Use
@@ -26,12 +26,15 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 | See only one group in the grid | The drop-down list at the bottom left |
 | Free up space | **⋯** menu > **Clear cache**. You stay signed in |
 | Start over | **⋯** menu > **Clear data…** |
+| Choose which session opens a link from another program | Turn it on in **⚙** (see below). When you select the link, pick a session or **Temporary** |
 | Show the panel from another program | `Ctrl+Alt+M` |
 | Open a temporary session from another program | `Ctrl+Alt+T` |
 
 Closing the panel leaves an icon next to the clock. To quit, right-click the icon and choose **Quit**; your browsers stay open.
 
 Use **⚙** to change the shortcuts, the browser for temporary sessions and starting with Windows, and to delete templates.
+
+**Links from other programs.** In **⚙**, check **Offer this app as a browser**, select **Choose in Windows…** and make MultiSesion-Net the default for HTTP and HTTPS. From then on, links in your email or chats ask which session should open them. To stop, first choose another browser in Windows and then uncheck the box.
 
 **Which browser should I choose?** Brave uses the least memory with many sessions, and only the first one downloads about 41 MB; later ones download about 10 MB because they reuse its block lists. Chrome downloads about 7 MB and uses more memory.
 

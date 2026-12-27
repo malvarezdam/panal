@@ -63,7 +63,7 @@ if (Pid(h) == pid && IsWindowVisible(h) && (GetWindow(h, 4) == IntPtr.Zero || Ti
 `]);
 // Una sola PowerShell atiende todas las consultas: arrancar una cada vez era muy lento.
 const consola = spawn('powershell.exe', ['-NoProfile', '-Command', `
-Add-Type -AssemblyName System.Drawing; Add-Type -Path '${dll}'
+Add-Type -AssemblyName System.Drawing; Add-Type -Path '${dll}'; [void][V]::SetProcessDPIAware()
 while ($null -ne ($l = [Console]::In.ReadLine())) {
   try { $o = Invoke-Expression ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($l))) | Out-String -Width 4000 } catch { $o = "ERROR $_" }
   [Console]::Out.WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(">$o")))
