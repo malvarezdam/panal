@@ -1,6 +1,7 @@
 [package]
-name = "multisesion-net"
-version = "1.4.0"
+name = "panal"
+version = "1.5.0"
+license = "MIT"
 description = "Panel para abrir sesiones de navegador aisladas"
 edition = "2021"
 publish = false

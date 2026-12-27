@@ -33,11 +33,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR};
 fn carpeta_de_datos() -> Result<PathBuf, Falla> {
     // Solo en desarrollo, para probar sin tocar las sesiones reales.
     #[cfg(debug_assertions)]
-    if let Some(ruta) = std::env::var_os("MULTISESION_DIR") {
+    if let Some(ruta) = std::env::var_os("PANAL_DIR") {
         return Ok(ruta.into());
     }
     std::env::var_os("LOCALAPPDATA")
-        .map(|ruta| PathBuf::from(ruta).join("MultiSesionNet"))
+        .map(|ruta| PathBuf::from(ruta).join("PanalSesiones"))
         .ok_or_else(|| "carpeta_datos".into())
 }
 
@@ -45,13 +45,13 @@ fn carpeta_de_datos() -> Result<PathBuf, Falla> {
 fn mostrar_error(e: &Falla) {
     const ESPANOL: u16 = 0x0A;
     let mensaje = if unsafe { GetUserDefaultUILanguage() } & 0x3FF == ESPANOL {
-        "No se pudo iniciar MultiSesion-Net. Tus datos no se han modificado."
+        "No se pudo iniciar Panal. Tus datos no se han modificado."
     } else {
-        "MultiSesion-Net could not start. Your data has not been changed."
+        "Panal could not start. Your data has not been changed."
     };
     let utf16 = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
     let texto = utf16(&format!("{mensaje}\n\n{} {}", e.codigo, e.detalle));
-    let titulo = utf16("MultiSesion-Net");
+    let titulo = utf16("Panal");
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),
@@ -176,5 +176,5 @@ fn main() {
             commands::activar_mosaico,
         ])
         .run(tauri::generate_context!())
-        .expect("no se pudo iniciar MultiSesion-Net");
+        .expect("no se pudo iniciar Panal");
 }

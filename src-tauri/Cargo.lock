@@ -1865,22 +1865,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "multisesion-net"
-version = "1.4.0"
-dependencies = [
- "serde",
- "serde_json",
- "sysinfo",
- "tauri",
- "tauri-build",
- "tauri-plugin-single-instance",
- "tempfile",
- "uuid",
- "windows-sys 0.101.0",
- "winreg",
-]
-
-[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2179,6 +2163,22 @@ checksum = "7e27344bab6bd370563c941d3bc338c1af8c6b93245abbe4a9a75f7c03a8c41f"
 dependencies = [
  "futures-core",
  "pin-project-lite",
+]
+
+[[package]]
+name = "panal"
+version = "1.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "uuid",
+ "windows-sys 0.101.0",
+ "winreg",
 ]
 
 [[package]]

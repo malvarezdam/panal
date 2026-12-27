@@ -27,7 +27,7 @@ impl Recientes {
             .unwrap_or_default();
         // Solo en desarrollo, para no esperar un minuto en las pruebas.
         #[cfg(debug_assertions)]
-        let estable = std::env::var("MULTISESION_ESTABLE")
+        let estable = std::env::var("PANAL_ESTABLE")
             .ok()
             .and_then(|s| s.parse().ok())
             .map_or(ESTABLE, Duration::from_secs);

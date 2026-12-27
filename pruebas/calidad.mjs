@@ -120,7 +120,7 @@ await probar(async () => {
   await hasta('Se cierra', `!${abierta(s[primera].a)}`, 20000);
   app.kill();
   await espera(1000);
-  entorno.env.MULTISESION_SIN = { brave: 'brave.exe', chrome: 'chrome.exe', edge: 'msedge.exe' }[primera];
+  entorno.env.PANAL_SIN = { brave: 'brave.exe', chrome: 'chrome.exe', edge: 'msedge.exe' }[primera];
   const nueva = otraCopia();
   await conectar();
   await hasta('La app abre sin ese navegador', `typeof recargar === 'function' && document.querySelectorAll('.fila').length === ${navegadores.length * 2}`);

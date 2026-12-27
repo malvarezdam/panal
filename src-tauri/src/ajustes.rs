@@ -19,9 +19,9 @@ pub const OCULTA: &str = "--oculta";
 const INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// La version de desarrollo no debe tocar el inicio de la version de uso.
 const NOMBRE: &str = if cfg!(debug_assertions) {
-    "MultiSesion-Net (dev)"
+    "Panal (dev)"
 } else {
-    "MultiSesion-Net"
+    "Panal"
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 
-const exe = process.env.MULTISESION_EXE ?? 'C:/Dev/cargo-target/multisesion/debug/multisesion-net.exe';
+const exe = process.env.PANAL_EXE ?? 'C:/Dev/cargo-target/panal/debug/panal.exe';
 export const base = fs.mkdtempSync(path.join(os.tmpdir(), 'msn interfaz '));
 export const capturas = process.argv[2];
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +38,7 @@ public static bool Traer(IntPtr h) { keybd_event(0xE8, 0, 0, IntPtr.Zero); keybd
 [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out R r, int n);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
 [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);
-public static IntPtr App(uint pid) { foreach (var h in Ver(pid)) if (Titulo(h) == "MultiSesion-Net") return h; return IntPtr.Zero; }
+public static IntPtr App(uint pid) { foreach (var h in Ver(pid)) if (Titulo(h) == "Panal") return h; return IntPtr.Zero; }
 public static string Marco(IntPtr h) { R r; DwmGetWindowAttribute(h, 9, out r, 16); return r.L + "," + r.T + "," + (r.Ri - r.L) + "," + (r.B - r.T); }
 [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
 public struct P { public int X, Y; }
@@ -58,7 +58,7 @@ public static string Origen(IntPtr h) { var p = new P(); ClientToScreen(h, ref p
 public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
 public static string Titulo(IntPtr h) { var s = new StringBuilder(300); GetWindowText(h, s, 300); return s.ToString(); }
 public static IntPtr[] Ver(uint pid) { var r = new List<IntPtr>(); EnumWindows((h, l) => {
-if (Pid(h) == pid && IsWindowVisible(h) && (GetWindow(h, 4) == IntPtr.Zero || Titulo(GetWindow(h, 4)) == "MultiSesion-Net") && Titulo(h) != "") r.Add(h); return true; }, IntPtr.Zero); return r.ToArray(); } }
+if (Pid(h) == pid && IsWindowVisible(h) && (GetWindow(h, 4) == IntPtr.Zero || Titulo(GetWindow(h, 4)) == "Panal") && Titulo(h) != "") r.Add(h); return true; }, IntPtr.Zero); return r.ToArray(); } }
 '@
 `]);
 // Una sola PowerShell atiende todas las consultas: arrancar una cada vez era muy lento.
@@ -89,7 +89,7 @@ export const delante = async () => Number(await ps('[V]::Pid([V]::GetForegroundW
 export const cerrarVentanas = (pid) => ps(`[V]::Ver(${pid}) | ForEach-Object { [void][V]::PostMessage($_, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }`);
 
 export const entorno = {
-  env: { ...process.env, MULTISESION_DIR: base, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9377' },
+  env: { ...process.env, PANAL_DIR: base, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9377' },
   stdio: 'inherit',
 };
 export const app = spawn(exe, [], entorno);

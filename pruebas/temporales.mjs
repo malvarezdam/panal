@@ -95,11 +95,11 @@ await probar(async () => {
   comprobar('Escape cancela sin cerrar los ajustes', (await js(`document.getElementById('ajustes').open`)) && (await atajo('atajo_panel')) === 'Ctrl+Alt+Shift+F9');
 
   // Inicio con Windows
-  const inicio = () => ps(`(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run').'MultiSesion-Net (dev)'`);
+  const inicio = () => ps(`(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run').'Panal (dev)'`);
   comprobar('Inicio con Windows desactivado', (await inicio()) === '' && !(await js(`document.getElementById('inicio').checked`)));
   await clic('#inicio');
   await espera(300);
-  comprobar('Se activa', (await inicio()).endsWith('multisesion-net.exe" --oculta'), await inicio());
+  comprobar('Se activa', (await inicio()).endsWith('panal.exe" --oculta'), await inicio());
   await clic('#inicio');
   await espera(300);
   comprobar('Se desactiva', (await inicio()) === '' && !(await js(`document.getElementById('inicio').checked`)));

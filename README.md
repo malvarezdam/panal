@@ -1,4 +1,4 @@
-# MultiSesion-Net
+# Panal
 
 *[English](README.en.md)*
 
@@ -20,7 +20,7 @@ En español e inglés. Tus datos se quedan en tu equipo.
 ## Instalar
 
 1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
-2. Descarga el instalador (`MultiSesion-Net_…_x64-setup.exe`) de [la última versión](https://github.com/malvarezdam/MultiSesion-Net/releases/latest) y ejecútalo. No pide permisos de administrador.
+2. Descarga el instalador (`Panal_…_x64-setup.exe`) de [la última versión](https://github.com/malvarezdam/panal/releases/latest) y ejecútalo. No pide permisos de administrador.
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
 
 ## Usar
@@ -49,7 +49,7 @@ Cerrar el panel lo deja como icono junto al reloj. Para salir, haz clic derecho 
 
 En **⚙** se cambian los atajos, el navegador de las temporales y el inicio con Windows, y se eliminan las plantillas.
 
-**Enlaces de otros programas.** En **⚙**, marca **Ofrecer esta app como navegador**, pulsa **Elegir en Windows…** y pon MultiSesion-Net como predeterminado para HTTP y HTTPS. Desde entonces, los enlaces del correo o de un chat te preguntan en qué sesión abrirse. Para dejarlo, elige antes otro navegador en Windows y luego desmarca la casilla.
+**Enlaces de otros programas.** En **⚙**, marca **Ofrecer esta app como navegador**, pulsa **Elegir en Windows…** y pon Panal como predeterminado para HTTP y HTTPS. Desde entonces, los enlaces del correo o de un chat te preguntan en qué sesión abrirse. Para dejarlo, elige antes otro navegador en Windows y luego desmarca la casilla.
 
 **¿Qué navegador elijo?** Brave es el que menos memoria usa con muchas sesiones. La primera descarga unos 41 MB y las siguientes unos 10 MB, porque reutilizan sus listas de bloqueo. Chrome descarga unos 7 MB y usa más memoria.
 
@@ -71,7 +71,7 @@ Puedes guardar hasta 100, en 10 grupos de 10. Lo que limita cuántas caben abier
 
 ## Tus datos
 
-Están en `%LOCALAPPDATA%\MultiSesionNet`:
+Están en `%LOCALAPPDATA%\PanalSesiones`:
 
 - `sessions.json`: la lista de sesiones, los grupos y las plantillas.
 - `ajustes.json`: tus preferencias.
@@ -114,3 +114,7 @@ Las pruebas de `pruebas/` manejan la app real. Compila antes con `cargo tauri bu
 | `powershell -File pruebas/instalador.ps1` | Instalar y desinstalar |
 
 El diseño y las decisiones están en [PLAN.md](PLAN.md).
+
+## Licencia
+
+[MIT](LICENSE).

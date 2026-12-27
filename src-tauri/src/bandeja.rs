@@ -50,7 +50,7 @@ fn cambiar(app: &AppHandle, opciones: Vec<Opcion>) -> tauri::Result<()> {
         return icono.set_menu(Some(menu));
     }
     let mut icono = TrayIconBuilder::with_id(ICONO)
-        .tooltip("MultiSesion-Net")
+        .tooltip("Panal")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id().as_ref() {

@@ -1,6 +1,6 @@
 // Prueba en la app real el orden de la lista, las notas y reabrir las ultimas. Abre dos ventanas del navegador.
 // Uso: node pruebas/orden.mjs [carpeta para las capturas]
-process.env.MULTISESION_ESTABLE = '4'; // segundos en vez de un minuto; se fija antes de arrancar la app
+process.env.PANAL_ESTABLE = '4'; // segundos en vez de un minuto; se fija antes de arrancar la app
 const { accion, app, captura, clic, comprobar, conectar, escribir, espera, hasta, idioma, js, otraCopia, probar, tecla } = await import('./comun.mjs');
 
 const orden = () => js(`[...document.querySelectorAll('.grupo, .fila')].map((e) => e.matches('.grupo') ? 'G' + e.dataset.grupo : e.querySelector('.nombre').textContent).join(' ')`);

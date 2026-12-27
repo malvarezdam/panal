@@ -9,12 +9,12 @@
 !macro NSIS_HOOK_POSTUNINSTALL
   ; Deja de ofrecerse como navegador. Mismos nombres que en enlaces.rs.
   ${If} $UpdateMode <> 1
-    DeleteRegValue HKCU "Software\RegisteredApplications" "MultiSesion-Net"
-    DeleteRegKey HKCU "Software\Clients\StartMenuInternet\MultiSesion-Net"
-    DeleteRegKey HKCU "Software\Classes\MultiSesionNet.Enlace"
+    DeleteRegValue HKCU "Software\RegisteredApplications" "Panal"
+    DeleteRegKey HKCU "Software\Clients\StartMenuInternet\Panal"
+    DeleteRegKey HKCU "Software\Classes\Panal.Enlace"
   ${EndIf}
   ${If} $UpdateMode <> 1
-  ${AndIf} ${FileExists} "$LOCALAPPDATA\MultiSesionNet\*.*"
+  ${AndIf} ${FileExists} "$LOCALAPPDATA\PanalSesiones\*.*"
     ${If} $LANGUAGE == 1034
       StrCpy $R8 "¿Quieres borrar también tus sesiones? Se perderán sus cuentas iniciadas, historial, contraseñas y extensiones. No se puede deshacer.$\n$\nSi eliges No, seguirán ahí cuando vuelvas a instalar la app."
       StrCpy $R9 "No se pudieron borrar las sesiones. Cierra sus ventanas del navegador y vuelve a intentarlo."
@@ -24,13 +24,13 @@
     ${EndIf}
     MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$R8" /SD IDNO IDNO sesiones_fin
     sesiones_borrar:
-      RMDir /r "$LOCALAPPDATA\MultiSesionNet.borrar"
+      RMDir /r "$LOCALAPPDATA\PanalSesiones.borrar"
       ClearErrors
-      Rename "$LOCALAPPDATA\MultiSesionNet" "$LOCALAPPDATA\MultiSesionNet.borrar"
+      Rename "$LOCALAPPDATA\PanalSesiones" "$LOCALAPPDATA\PanalSesiones.borrar"
       ${If} ${Errors}
         MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$R9" /SD IDCANCEL IDRETRY sesiones_borrar
       ${Else}
-        RMDir /r "$LOCALAPPDATA\MultiSesionNet.borrar"
+        RMDir /r "$LOCALAPPDATA\PanalSesiones.borrar"
       ${EndIf}
     sesiones_fin:
   ${EndIf}

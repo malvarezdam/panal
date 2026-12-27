@@ -26,7 +26,7 @@ const ENTRE_ALIVIOS: Duration = Duration::from_secs(8);
 const ESPERA_CIERRE: Duration = Duration::from_secs(20);
 
 /// Marca de que la ventana se cerro encogida en el mosaico.
-const ENCOGIDA: &str = "multisesion-encogida";
+const ENCOGIDA: &str = "panal-encogida";
 
 struct Abierta {
     pid: u32,

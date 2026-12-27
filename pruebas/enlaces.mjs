@@ -80,16 +80,16 @@ await probar(async () => {
   comprobar('Los descartados no se abrieron', !visitas.some((v) => /tres|cuatro/.test(v)));
 
   // Registro como navegador
-  const leer = () => ps(`$r = 'HKCU:\\Software'; $n = 'MultiSesion-Net-dev'; $c = (Get-ItemProperty "$r\\RegisteredApplications").$n
-"$c|$((Get-ItemProperty "HKCU:\\$c\\URLAssociations" -ErrorAction SilentlyContinue).https)|$((Get-ItemProperty "$r\\Classes\\MultiSesionNet.Enlace.dev\\shell\\open\\command" -ErrorAction SilentlyContinue).'(default)')|$(Test-Path "$r\\Clients\\StartMenuInternet\\$n")"`);
+  const leer = () => ps(`$r = 'HKCU:\\Software'; $n = 'Panal-dev'; $c = (Get-ItemProperty "$r\\RegisteredApplications").$n
+"$c|$((Get-ItemProperty "HKCU:\\$c\\URLAssociations" -ErrorAction SilentlyContinue).https)|$((Get-ItemProperty "$r\\Classes\\Panal.Enlace.dev\\shell\\open\\command" -ErrorAction SilentlyContinue).'(default)')|$(Test-Path "$r\\Clients\\StartMenuInternet\\$n")"`);
   await clic('#ver-ajustes');
   await espera(500);
   comprobar('Empieza sin ofrecerse', !(await js(`document.getElementById('enlaces').checked`)));
   await clic('#enlaces');
   await espera(500);
   const [clave, tipo, orden] = (await leer()).split('|');
-  comprobar('Se registra para https', clave.endsWith('MultiSesion-Net-dev\\Capabilities') && tipo === 'MultiSesionNet.Enlace.dev', tipo);
-  comprobar('Con el programa y el enlace entre comillas', /^".+multisesion-net\.exe" "%1"$/.test(orden), orden);
+  comprobar('Se registra para https', clave.endsWith('Panal-dev\\Capabilities') && tipo === 'Panal.Enlace.dev', tipo);
+  comprobar('Con el programa y el enlace entre comillas', /^".+panal\.exe" "%1"$/.test(orden), orden);
   comprobar('Explica el paso que falta', (await texto('nota-enlaces')).includes('Falta un paso') && (await js(`document.getElementById('elegir-en-windows').checkVisibility()`)));
   await js(`document.getElementById('elegir-en-windows').scrollIntoView({ block: 'center' })`);
   await captura('enlaces-ajustes');

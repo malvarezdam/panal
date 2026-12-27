@@ -14,14 +14,14 @@ use winreg::RegKey;
 /// La version de desarrollo se registra aparte de la de uso.
 /// Estos nombres tambien estan en `instalador.nsh`.
 const NOMBRE: &str = if cfg!(debug_assertions) {
-    "MultiSesion-Net-dev"
+    "Panal-dev"
 } else {
-    "MultiSesion-Net"
+    "Panal"
 };
 const TIPO: &str = if cfg!(debug_assertions) {
-    "MultiSesionNet.Enlace.dev"
+    "Panal.Enlace.dev"
 } else {
-    "MultiSesionNet.Enlace"
+    "Panal.Enlace"
 };
 const REGISTRADAS: &str = r"Software\RegisteredApplications";
 const ELEGIDO: &str =

@@ -1,4 +1,4 @@
-# MultiSesion-Net
+# Panal
 
 *[Español](README.md)*
 
@@ -20,7 +20,7 @@ In English and Spanish. Your data stays on your computer.
 ## Install
 
 1. You need Windows 10 or 11 and at least one of these browsers: Brave, Chrome or Edge.
-2. Download the installer (`MultiSesion-Net_…_x64-setup.exe`) from [the latest release](https://github.com/malvarezdam/MultiSesion-Net/releases/latest) and run it. It doesn't ask for administrator rights.
+2. Download the installer (`Panal_…_x64-setup.exe`) from [the latest release](https://github.com/malvarezdam/panal/releases/latest) and run it. It doesn't ask for administrator rights.
 3. The installer isn't signed, so Windows may show “Windows protected your PC”. If you trust whoever gave it to you, select **More info** and then **Run anyway**.
 
 ## Use
@@ -49,7 +49,7 @@ Closing the panel leaves an icon next to the clock. To quit, right-click the ico
 
 Use **⚙** to change the shortcuts, the browser for temporary sessions and starting with Windows, and to delete templates.
 
-**Links from other programs.** In **⚙**, check **Offer this app as a browser**, select **Choose in Windows…** and make MultiSesion-Net the default for HTTP and HTTPS. From then on, links in your email or chats ask which session should open them. To stop, first choose another browser in Windows and then uncheck the box.
+**Links from other programs.** In **⚙**, check **Offer this app as a browser**, select **Choose in Windows…** and make Panal the default for HTTP and HTTPS. From then on, links in your email or chats ask which session should open them. To stop, first choose another browser in Windows and then uncheck the box.
 
 **Which browser should I choose?** Brave uses the least memory with many sessions, and only the first one downloads about 41 MB; later ones download about 10 MB because they reuse its block lists. Chrome downloads about 7 MB and uses more memory.
 
@@ -71,7 +71,7 @@ You can save up to 100, in 10 groups of 10. Memory limits how many can be open: 
 
 ## Your data
 
-It is stored in `%LOCALAPPDATA%\MultiSesionNet`. **Don't share that folder or keep it in the cloud:** it contains access to your accounts.
+It is stored in `%LOCALAPPDATA%\PanalSesiones`. **Don't share that folder or keep it in the cloud:** it contains access to your accounts.
 
 When you uninstall, you are asked whether to delete your sessions. If you choose No, they will still be there when you reinstall.
 
@@ -82,3 +82,7 @@ When you uninstall, you are asked whether to delete your sessions. If you choose
 - **“Another program already uses Ctrl+Alt+M”:** choose another shortcut in **⚙**.
 
 For development notes, see [README.md](README.md) and [PLAN.md](PLAN.md) (in Spanish).
+
+## License
+
+[MIT](LICENSE).

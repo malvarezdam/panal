@@ -1,4 +1,4 @@
-# MultiSesion-Net: plan de desarrollo
+# Panal: plan de desarrollo
 
 ## 1. Meta
 
@@ -37,7 +37,7 @@ El proyecto cumple la meta cuando:
 - **Navegadores:** Chrome y Edge, ambos detectados en este equipo.
 
 ```
-MultiSesion-Net/
+Panal/
 ├─ PLAN.md
 ├─ README.md, README.en.md
 ├─ pruebas/               pruebas en la app real
@@ -57,7 +57,7 @@ MultiSesion-Net/
    ├─ error.rs            códigos de error que traduce la interfaz
    └─ cleanup.rs          borrado seguro de carpetas
 
-%LOCALAPPDATA%\MultiSesionNet\
+%LOCALAPPDATA%\PanalSesiones\
 ├─ sessions.json          lista de sesiones
 ├─ ajustes.json           preferencias
 ├─ sessions\<id>\         datos de cada sesión guardada
@@ -112,14 +112,14 @@ Las lecturas aún variaban, así que son aproximadas, pero todas quedan bajo el 
 |---|---|---|---|
 | 1.1 | Preparar herramientas | Comprobar MSVC Build Tools y WebView2. Instalar `tauri-cli` 2 con cargo. | `cargo tauri info` no muestra errores. |
 | 1.2 | Crear el proyecto | Estructura de la sección 3, con `withGlobalTauri` activo para usar JS sin empaquetador. | Se abre una ventana vacía. |
-| 1.3 | Sacar la compilación de Drive | Definir `target-dir` en `.cargo/config.toml` hacia una ruta local, por ejemplo `C:/Dev/cargo-target/multisesion`. | No aparece `target/` dentro de Drive. |
+| 1.3 | Sacar la compilación de Drive | Definir `target-dir` en `.cargo/config.toml` hacia una ruta local, por ejemplo `C:/Dev/cargo-target/panal`. | No aparece `target/` dentro de Drive. |
 | 1.4 | Control de versiones | `git init`, `.gitignore` y primer commit. | El repositorio está limpio. |
 
 **Cierre:** la app arranca desde el código y Drive no sincroniza archivos de compilación.
 
 #### Resultados (23-12-2026)
 
-Fase completada. MSVC, WebView2 y `tauri-cli` 2.12.4 ya estaban instalados. La compilación queda en `C:/Dev/cargo-target/multisesion`; dentro de Drive no aparece `target/`.
+Fase completada. MSVC, WebView2 y `tauri-cli` 2.12.4 ya estaban instalados. La compilación queda en `C:/Dev/cargo-target/panal`; dentro de Drive no aparece `target/`.
 
 - **Probar durante el desarrollo:** `cargo tauri dev`
 - **Compilar sin instalador:** `cargo tauri build --debug --no-bundle`
@@ -135,7 +135,7 @@ Toda la lógica, sin interfaz definitiva.
 | 2.3 | Lanzador (`launcher.rs`) | Construir los argumentos y abrir el proceso **sin pasar por una consola**. En Edge, incluir siempre `--disable-features=msImplicitSignin`. Aceptar solo URLs `http` y `https`. | Abre la sesión correcta; una URL inválida se rechaza. |
 | 2.4 | Estado abierta/cerrada | Vigilar el proceso lanzado. Al arrancar la app, reconocer sesiones ya abiertas por su `--user-data-dir`. | El estado es correcto incluso tras reiniciar la app. |
 | 2.5 | Enfocar ventana | Si la sesión ya está abierta, traer su ventana al frente en lugar de duplicarla. "Nueva ventana" será una acción aparte. | Un segundo clic enfoca la ventana existente. |
-| 2.6 | Borrado seguro (`cleanup.rs`) | Borrar solo carpetas cuyo nombre sea un `id` válido y cuya ruta real esté dentro de `MultiSesionNet`. Negarse si la sesión está abierta y reintentar si hay archivos bloqueados. | Las pruebas demuestran que no puede borrar fuera de la carpeta. |
+| 2.6 | Borrado seguro (`cleanup.rs`) | Borrar solo carpetas cuyo nombre sea un `id` válido y cuya ruta real esté dentro de `PanalSesiones`. Negarse si la sesión está abierta y reintentar si hay archivos bloqueados. | Las pruebas demuestran que no puede borrar fuera de la carpeta. |
 
 **Cierre:** crear, abrir, detectar, enfocar y borrar funcionan mediante comandos, con pruebas automáticas.
 
@@ -173,7 +173,7 @@ Fase completada: primera versión útil.
 - Corregido durante las pruebas: al pulsar en la app desde otra ventana se perdían 9 de 20 clics, porque la lista se redibujaba a mitad del clic. Tras el arreglo, 150 de 150 correctos en las tres últimas tandas. En una tanda intermedia se perdieron 8 de 40 sin causa confirmada; si vuelve a notarse, revisar aquí.
 - El nombre de la sesión sustituye al título de la página en la barra de tareas. El color se aplica en cada apertura, por lo que reemplaza cualquier tema que se elija dentro de la sesión.
 - **Atajos:** escribir para buscar, flechas para moverse, Enter para abrir, Ctrl+N para crear y Esc para limpiar la búsqueda.
-- **Versión para uso diario:** `cargo tauri build --no-bundle` la genera en `C:/Dev/cargo-target/multisesion/release/multisesion-net.exe`.
+- **Versión para uso diario:** `cargo tauri build --no-bundle` la genera en `C:/Dev/cargo-target/panal/release/panal.exe`.
 
 ### Fase 3b. Mosaico, idiomas y consumo
 
@@ -323,6 +323,10 @@ Hecha el 27-12-2026.
 - **Notas:** hasta 120 caracteres; se ven en la lista y se buscan. Duplicar no las copia, porque suelen describir la cuenta.
 - **Prueba:** `node pruebas/orden.mjs`.
 - **CPU en reposo:** la 1.3 y la 1.4 gastan lo mismo (0,1-0,5 % de un núcleo). Con batería y el PC cargado, la medida sube a ratos hasta un 2 % y `calidad` puede fallar en ese punto; conviene repetirla.
+
+### Fase 6e. Nombre nuevo y publicación (versión 1.5)
+
+El 27-12-2026 el proyecto pasó de llamarse MultiSesion-Net a **Panal**. La app se instala en `%LOCALAPPDATA%\Panal` y los datos van aparte, en `%LOCALAPPDATA%\PanalSesiones`. Nadie usaba aún la versión anterior, así que no hay traspaso de datos. Licencia MIT.
 
 ## 5. Orden y dependencias
 

@@ -32,7 +32,7 @@ const ps = (cmd) =>
 
 const servidor = http.createServer((_, res) => {
   res.setHeader('content-type', 'text/html');
-  res.end('<!doctype html><title>Prueba</title><h1>Prueba MultiSesion</h1>');
+  res.end('<!doctype html><title>Prueba</title><h1>Prueba Panal</h1>');
 });
 await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${servidor.address().port}/`;

@@ -53,7 +53,7 @@ impl Navegador {
     pub fn ruta(self) -> Option<PathBuf> {
         // Solo en desarrollo, para probar que pasa si se desinstala un navegador.
         #[cfg(debug_assertions)]
-        if std::env::var("MULTISESION_SIN").is_ok_and(|n| n == self.ejecutable()) {
+        if std::env::var("PANAL_SIN").is_ok_and(|n| n == self.ejecutable()) {
             return None;
         }
         let clave = format!(
