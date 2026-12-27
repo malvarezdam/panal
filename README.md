@@ -4,10 +4,23 @@
 
 App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una ventana real de Brave, Chrome o Edge con sus propias cuentas, cookies, historial y extensiones, como si fuera otro navegador.
 
+![Mosaico con cuatro sesiones abiertas a la vez](capturas/mosaico.png)
+
+- **Cuentas separadas de verdad:** lo que inicias en una sesión no existe en las demás, y sigue ahí al volver a abrirla.
+- **Mosaico:** todas las ventanas a la vista dentro de la app. Si son muchas, en miniatura y en vivo.
+- **Hasta 100 sesiones en 10 grupos,** con colores, notas, búsqueda y orden a tu gusto.
+- **Varias de golpe:** abre las que quieras en una misma página, o las que tenías la última vez.
+- **Temporales:** se borran solas al cerrarlas.
+- **Plantillas** para repetir página y navegador, y **enlaces de otros programas** en la sesión que elijas.
+
+En español e inglés. Tus datos se quedan en tu equipo.
+
+<img src="capturas/panel.png" alt="Panel con las sesiones repartidas en dos grupos" width="320">
+
 ## Instalar
 
 1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
-2. Ejecuta `MultiSesion-Net_1.4.0_x64-setup.exe`. No pide permisos de administrador.
+2. Descarga el instalador (`MultiSesion-Net_…_x64-setup.exe`) de [la última versión](https://github.com/malvarezdam/MultiSesion-Net/releases/latest) y ejecútalo. No pide permisos de administrador.
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
 
 ## Usar

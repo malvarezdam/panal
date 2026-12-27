@@ -4,10 +4,23 @@
 
 Windows app for keeping several accounts open at once. Each session is a real Brave, Chrome or Edge window with its own accounts, cookies, history and extensions, as if it were a separate browser.
 
+![Grid with four sessions open at once](capturas/mosaico.png)
+
+- **Truly separate accounts:** what you sign in to in one session doesn't exist in the others, and it is still there when you reopen it.
+- **Grid:** see every window inside the app. With many, you get live thumbnails.
+- **Up to 100 sessions in 10 groups,** with colors, notes, search and your own order.
+- **Many at once:** open as many as you want on the same page, or the ones you had last time.
+- **Temporary sessions** that delete themselves when you close them.
+- **Templates** to reuse a page and browser, and **links from other programs** in the session you choose.
+
+In English and Spanish. Your data stays on your computer.
+
+<img src="capturas/panel.png" alt="Panel with sessions in two groups" width="320">
+
 ## Install
 
 1. You need Windows 10 or 11 and at least one of these browsers: Brave, Chrome or Edge.
-2. Run `MultiSesion-Net_1.4.0_x64-setup.exe`. It doesn't ask for administrator rights.
+2. Download the installer (`MultiSesion-Net_…_x64-setup.exe`) from [the latest release](https://github.com/malvarezdam/MultiSesion-Net/releases/latest) and run it. It doesn't ask for administrator rights.
 3. The installer isn't signed, so Windows may show “Windows protected your PC”. If you trust whoever gave it to you, select **More info** and then **Run anyway**.
 
 ## Use
