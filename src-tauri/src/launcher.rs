@@ -387,6 +387,7 @@ mod pruebas {
             creada: 0,
             ultimo_uso: None,
             grupo: 1,
+            nota: String::new(),
         };
         argumentos(&sesion, Path::new(r"C:\Mis datos\a"), nueva, nueva, None)
             .into_iter()
@@ -431,6 +432,7 @@ mod pruebas {
             creada: 0,
             ultimo_uso: None,
             grupo: 1,
+            nota: String::new(),
         };
         let lleva_url = |s: &Sesion, nueva| {
             argumentos(s, dir.path(), nueva, false, None).contains(&"https://example.com/".into())

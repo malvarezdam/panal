@@ -119,6 +119,18 @@ pub fn iniciar_con_windows(activo: bool) -> Result<(), Falla> {
     ajustes::iniciar_con_windows(activo)
 }
 
+/// Sesiones que se usaban juntas la ultima vez.
+#[tauri::command(async)]
+pub fn listar_recientes(motor: Estado) -> Vec<String> {
+    motor.recientes()
+}
+
+/// Coloca la sesion delante de `antes`, o al final del grupo.
+#[tauri::command(async)]
+pub fn mover_sesion(motor: Estado, id: &str, grupo: u8, antes: Option<&str>) -> Result<(), Falla> {
+    motor.mover(id, grupo, antes)
+}
+
 /// Entrega, una sola vez, el enlace pulsado en otro programa.
 #[tauri::command(async)]
 pub fn tomar_enlace(pendiente: State<Pendiente>) -> Option<String> {

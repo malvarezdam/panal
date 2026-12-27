@@ -268,7 +268,8 @@ Solo si el uso diario las pide, en este orden:
 2. **Plantillas:** hecho en la Fase 6b.
 3. **Abrir enlace en…:** hecho en la Fase 6c.
 4. **Proxy por sesión:** mediante `--proxy-server`, para quien necesite otra IP.
-5. **Más navegadores:** Vivaldi y Firefox (este último usa otro sistema de perfiles).
+5. **Más navegadores:** descartado por el usuario el 27-12-2026.
+6. **Reabrir las últimas, ordenar y notas:** hecho en la Fase 6d.
 
 ### Fase 6a. Grupos y muchas sesiones (versión 1.1)
 
@@ -312,6 +313,16 @@ Hecha el 27-12-2026.
 - **Elegir:** el panel muestra la dirección, y un clic, `Enter` o **Temporal** la abren ahí. `Escape` la descarta.
 - **Registro:** opcional, en **⚙**, y solo para el usuario actual (HKCU). Windows no deja que una app se haga predeterminada sola: el usuario lo confirma en Configuración. No se puede desactivar mientras sea la predeterminada, para no dejar los enlaces sin programa. El desinstalador lo borra.
 - **Pruebas:** `node pruebas/enlaces.mjs`. **Sin probar:** elegirla de verdad como predeterminada en Windows.
+
+### Fase 6d. Uso diario (versión 1.4)
+
+Hecha el 27-12-2026.
+
+- **Reabrir (`recientes.rs`):** recuerda las guardadas que estuvieron abiertas juntas un minuto. Al apagar, los navegadores se cierran poco a poco, así que un cierre no cambia el recuerdo hasta pasado ese tiempo, y quedarse sin ninguna no lo borra. Se ofrece solo si no hay ninguna abierta.
+- **Ordenar:** arrastrando o con `Alt+↑/↓`, también entre grupos si hay sitio.
+- **Notas:** hasta 120 caracteres; se ven en la lista y se buscan. Duplicar no las copia, porque suelen describir la cuenta.
+- **Prueba:** `node pruebas/orden.mjs`.
+- **CPU en reposo:** la 1.3 y la 1.4 gastan lo mismo (0,1-0,5 % de un núcleo). Con batería y el PC cargado, la medida sube a ratos hasta un 2 % y `calidad` puede fallar en ese punto; conviene repetirla.
 
 ## 5. Orden y dependencias
 

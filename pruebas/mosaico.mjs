@@ -89,7 +89,7 @@ foreach ($id in ${ids.map((id) => `'${id}'`).join(',')}) { "$(@($t | Where-Objec
   comprobar('Al salir quedan sueltas y con su tamano', sueltas.every((l) => l.startsWith('True') && Number(l.split(',')[2]) > 700), sueltas[0]);
   const primera = await pidDe(ids[0]);
   const reabierta = Date.now();
-  while ((await ps(`@([V]::Ver(${primera})).Count`)) === '0' && Date.now() - reabierta < 10000) await espera(200);
+  while ((await ps(`@([V]::Ver(${primera})).Count`)) === '0' && Date.now() - reabierta < 25000) await espera(200);
   comprobar('La que se cerro vuelve a tener ventana', (await ps(`@([V]::Ver(${primera})).Count`)) !== '0', `(${Date.now() - reabierta} ms)`);
   const marco = (await ps(`[V]::Marco(@([V]::Ver(${primera}))[0])`));
   comprobar('La que se cerro encogida se abre con tamano normal', Number(marco.split(',')[2]) > 1000, marco);

@@ -7,7 +7,7 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 ## Instalar
 
 1. Necesitas Windows 10 u 11 y al menos uno de estos navegadores: Brave, Chrome o Edge.
-2. Ejecuta `MultiSesion-Net_1.3.0_x64-setup.exe`. No pide permisos de administrador.
+2. Ejecuta `MultiSesion-Net_1.4.0_x64-setup.exe`. No pide permisos de administrador.
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si confías en quien te lo dio, pulsa **Más información** y **Ejecutar de todas formas**.
 
 ## Usar
@@ -21,7 +21,9 @@ App de Windows para tener varias cuentas abiertas a la vez. Cada sesión es una 
 | Abrir muchas de golpe | **Varias**: elige cuántas, en qué página y si son nuevas o de las guardadas |
 | Repetir página, navegador y color en sesiones nuevas | Menú **⋯** > **Guardar como plantilla…** y luego elígela en **Nueva** o en **Varias**. No copia las cuentas |
 | Abrir, cerrar, renombrar o eliminar un grupo | Menú **⋯** del grupo |
-| Cambiar una sesión de grupo | Menú **⋯** > **Editar** |
+| Seguir donde lo dejé | **Reabrir las … de la última vez**, encima de la lista. Recuerda las que estuvieron abiertas juntas al menos un minuto |
+| Ordenar la lista o cambiar una sesión de grupo | Arrástrala, o usa `Alt+↑` y `Alt+↓`. Para llevarla a un grupo vacío, menú **⋯** > **Editar** |
+| Apuntar qué cuenta tiene una sesión | Menú **⋯** > **Editar** > **Nota**. También sirve para buscarla. No escribas contraseñas: se guarda sin cifrar |
 | Ver todas a la vez | **Ver en mosaico**. Si son muchas se ven en miniatura: pulsa una para usarla |
 | Ver solo un grupo en el mosaico | La lista desplegable de abajo a la izquierda |
 | Liberar espacio | Menú **⋯** > **Limpiar caché**. No cierra tus cuentas |
@@ -60,6 +62,7 @@ Están en `%LOCALAPPDATA%\MultiSesionNet`:
 
 - `sessions.json`: la lista de sesiones, los grupos y las plantillas.
 - `ajustes.json`: tus preferencias.
+- `recientes.json`: las sesiones que usaste juntas la última vez.
 - `sessions\`: los datos de cada sesión.
 - `temp\`: las temporales abiertas.
 
@@ -91,6 +94,7 @@ Las pruebas de `pruebas/` manejan la app real. Compila antes con `cargo tauri bu
 | `node pruebas/mosaico.mjs` | Mosaico |
 | `node pruebas/grupos.mjs` | Grupos, abrir varias y miniaturas |
 | `node pruebas/enlaces.mjs` | Enlaces de otros programas |
+| `node pruebas/orden.mjs` | Orden, notas y reabrir las últimas |
 | `node pruebas/plantillas.mjs` | Plantillas |
 | `node pruebas/temporales.mjs` | Temporales, bandeja, atajos y ajustes |
 | `node pruebas/calidad.mjs` | Aislamiento, caché, fallos y rendimiento |

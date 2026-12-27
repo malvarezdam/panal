@@ -28,6 +28,9 @@ pub struct Sesion {
     /// Del 1 al 10. Las temporales no tienen grupo y llevan un 0.
     #[serde(default)]
     pub grupo: u8,
+    /// Texto libre del usuario, por ejemplo que cuenta tiene.
+    #[serde(default)]
+    pub nota: String,
 }
 
 /// Lo que el usuario puede escribir al crear o editar una sesion.
@@ -40,6 +43,8 @@ pub struct DatosSesion {
     /// Sin indicar: el actual o, si es nueva, el primero con sitio.
     #[serde(default)]
     pub grupo: Option<u8>,
+    #[serde(default)]
+    pub nota: String,
 }
 
 /// Configuracion guardada para crear sesiones iguales. No lleva cuentas ni datos.
@@ -257,6 +262,8 @@ impl Almacen {
             creada: ahora(),
             ultimo_uso: None,
             grupo,
+            // La copia no tiene la cuenta del original.
+            nota: String::new(),
             ..original.clone()
         };
         let nueva = copia.clone();
@@ -283,6 +290,7 @@ impl Almacen {
             s.color = datos.color;
             s.navegador = datos.navegador;
             s.url_inicial = datos.url_inicial;
+            s.nota = datos.nota;
         })
     }
 
@@ -295,7 +303,29 @@ impl Almacen {
             s.nombre = datos.nombre;
             s.color = datos.color;
             s.url_inicial = datos.url_inicial;
+            s.nota = datos.nota;
             s.temporal = false;
+        })
+    }
+
+    /// Coloca una sesion delante de `antes` o, sin el, al final de su nuevo grupo.
+    pub fn mover(&mut self, id: &str, grupo: u8, antes: Option<&str>) -> Result<(), Falla> {
+        let mut sesion = self.buscar(id)?.clone();
+        if sesion.temporal || antes.is_some_and(|a| self.buscar(a).is_err()) {
+            return Err("no_existe".into());
+        }
+        if antes == Some(id) {
+            return Ok(());
+        }
+        if grupo != sesion.grupo {
+            sesion.grupo = self.sitio(Some(grupo))?;
+        }
+        self.cambiar(|lista| {
+            lista.retain(|s| s.id != sesion.id);
+            let i = antes
+                .and_then(|a| lista.iter().position(|s| s.id == a))
+                .unwrap_or(lista.len());
+            lista.insert(i, sesion);
         })
     }
 
@@ -365,6 +395,7 @@ fn nueva(datos: DatosSesion, temporal: bool, grupo: u8) -> Sesion {
         creada: ahora(),
         ultimo_uso: None,
         grupo,
+        nota: datos.nota,
     }
 }
 
@@ -413,6 +444,10 @@ fn validar(datos: DatosSesion) -> Result<DatosSesion, Falla> {
     if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("color".into());
     }
+    let nota = datos.nota.trim().to_string();
+    if nota.chars().count() > 120 || nota.chars().any(char::is_control) {
+        return Err("nota_larga".into());
+    }
     let url_inicial = match datos.url_inicial.as_deref().map(str::trim) {
         None | Some("") => None,
         Some(texto) => Some(validar_url(texto)?),
@@ -421,6 +456,7 @@ fn validar(datos: DatosSesion) -> Result<DatosSesion, Falla> {
         nombre,
         color: datos.color.to_ascii_lowercase(),
         url_inicial,
+        nota,
         ..datos
     })
 }
@@ -454,7 +490,7 @@ mod pruebas {
             color: "#3E63DD".into(),
             navegador: Navegador::Chrome,
             url_inicial: Some("example.com".into()),
-            grupo: None,
+            ..DatosSesion::default()
         }
     }
 
@@ -515,6 +551,52 @@ mod pruebas {
         let b = Almacen::cargar(dir.path()).unwrap();
         assert_eq!(b.grupos()[2], "Clientes");
         assert_eq!(b.sesiones(), a.sesiones());
+    }
+
+    #[test]
+    fn mueve_dentro_de_un_grupo_y_a_otro() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = Almacen::cargar(dir.path()).unwrap();
+        let ids: Vec<_> = ["a", "b", "c"]
+            .map(|n| a.crear(datos(n), false).unwrap().id)
+            .into();
+        let orden = |a: &Almacen| {
+            let una = |s: &Sesion| format!("{}{}", s.nombre, s.grupo);
+            a.sesiones().iter().map(una).collect::<Vec<_>>().join(" ")
+        };
+        a.mover(&ids[2], 1, Some(&ids[0])).unwrap();
+        assert_eq!(orden(&a), "c1 a1 b1");
+        a.mover(&ids[2], 1, Some(&ids[2])).unwrap();
+        a.mover(&ids[0], 1, None).unwrap();
+        assert_eq!(orden(&a), "c1 b1 a1");
+        a.mover(&ids[1], 4, None).unwrap();
+        assert_eq!(orden(&a), "c1 a1 b4");
+        assert_eq!(orden(&Almacen::cargar(dir.path()).unwrap()), "c1 a1 b4");
+        a.crear_varias(10, datos("Lote"), &[]).unwrap();
+        assert_eq!(a.mover(&ids[0], 2, None).unwrap_err().codigo, "grupo_lleno");
+        assert!(a.mover(&ids[0], 1, Some("otra")).is_err());
+        let t = a.crear(datos("t"), true).unwrap();
+        assert!(a.mover(&t.id, 1, None).is_err());
+    }
+
+    #[test]
+    fn guarda_la_nota() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = Almacen::cargar(dir.path()).unwrap();
+        let con = |nota: &str| DatosSesion {
+            nota: nota.into(),
+            ..datos("x")
+        };
+        let s = a.crear(con(" ventas "), false).unwrap();
+        assert_eq!(s.nota, "ventas");
+        assert_eq!(a.duplicar(&s.id, "copia").unwrap().nota, "");
+        assert_eq!(a.editar(&s.id, con("otra")).unwrap().nota, "otra");
+        let larga = a.editar(&s.id, con(&"x".repeat(121))).unwrap_err();
+        assert_eq!(larga.codigo, "nota_larga");
+        assert_eq!(
+            Almacen::cargar(dir.path()).unwrap().sesiones(),
+            a.sesiones()
+        );
     }
 
     #[test]

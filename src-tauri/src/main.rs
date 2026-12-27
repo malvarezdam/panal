@@ -14,6 +14,7 @@ mod error;
 mod launcher;
 mod mosaico;
 mod motor;
+mod recientes;
 mod store;
 
 use ajustes::{Preferencias, ATAJO_PANEL, OCULTA};
@@ -155,6 +156,8 @@ fn main() {
             commands::activar_atajos,
             commands::inicia_con_windows,
             commands::iniciar_con_windows,
+            commands::listar_recientes,
+            commands::mover_sesion,
             commands::tomar_enlace,
             commands::estado_enlaces,
             commands::registrar_enlaces,

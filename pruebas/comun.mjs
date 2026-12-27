@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 
-const exe = 'C:/Dev/cargo-target/multisesion/debug/multisesion-net.exe';
+const exe = process.env.MULTISESION_EXE ?? 'C:/Dev/cargo-target/multisesion/debug/multisesion-net.exe';
 export const base = fs.mkdtempSync(path.join(os.tmpdir(), 'msn interfaz '));
 export const capturas = process.argv[2];
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));

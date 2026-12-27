@@ -6,6 +6,7 @@ use crate::componentes;
 use crate::equipo;
 use crate::error::{falla, Falla};
 use crate::launcher::{self, Foto, Procesos, Vigilado};
+use crate::recientes::Recientes;
 use crate::store::{validar_url, Almacen, DatosSesion, Plantilla, Sesion};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -68,6 +69,7 @@ pub struct Motor {
     abiertas: Mutex<HashMap<String, Abierta>>,
     /// Sesiones que la interfaz conoce como abiertas.
     ultimas: Mutex<Vec<String>>,
+    recientes: Mutex<Recientes>,
     /// Impide, por ejemplo, abrir una sesion mientras se borra.
     operacion: Mutex<()>,
     /// Ultima vez que se comprimio la memoria de las sesiones.
@@ -93,6 +95,7 @@ impl Motor {
             almacen: Mutex::new(Almacen::cargar(base)?),
             abiertas: Mutex::default(),
             ultimas: Mutex::default(),
+            recientes: Mutex::new(Recientes::cargar(base)),
             operacion: Mutex::default(),
             aliviado: Mutex::default(),
             al_cerrar: Box::new(al_cerrar),
@@ -387,7 +390,27 @@ impl Motor {
         let mut ultimas = tomar(&self.ultimas);
         let cambio = *ultimas != activas;
         *ultimas = activas;
-        cambio
+        let guardadas: Vec<_> = {
+            let almacen = tomar(&self.almacen);
+            let es_guardada = |id: &&String| almacen.buscar(id).is_ok_and(|s| !s.temporal);
+            ultimas.iter().filter(es_guardada).cloned().collect()
+        };
+        tomar(&self.recientes).observar(&guardadas) || cambio
+    }
+
+    /// Las que se usaban juntas la ultima vez y aun existen, en el orden de la lista.
+    pub fn recientes(&self) -> Vec<String> {
+        let recientes = tomar(&self.recientes).leer().to_vec();
+        tomar(&self.almacen)
+            .sesiones()
+            .iter()
+            .filter(|s| !s.temporal && recientes.contains(&s.id))
+            .map(|s| s.id.clone())
+            .collect()
+    }
+
+    pub fn mover(&self, id: &str, grupo: u8, antes: Option<&str>) -> Result<(), Falla> {
+        tomar(&self.almacen).mover(id, grupo, antes)
     }
 
     /// Id y proceso de cada sesion abierta.

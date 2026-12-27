@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "MultiSesion-Net",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "identifier": "net.multisesion.app",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "MultiSesion-Net", "width": 420, "height": 600, "minWidth": 340, "minHeight": 400, "visible": false }
+      { "title": "MultiSesion-Net", "width": 420, "height": 600, "minWidth": 340, "minHeight": 400, "visible": false, "dragDropEnabled": false }
     ],
     "security": {
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost"

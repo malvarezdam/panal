@@ -18,6 +18,7 @@ const RESERVA = 2 * 2 ** 30;
 
 let sesiones = [];
 let grupos = []; // nombre de cada grupo; vacio si conserva el suyo
+let recientes = []; // ids de las que se usaban juntas la ultima vez
 let enlace = null; // direccion pulsada en otro programa, a la espera de sesion
 let plantillas = []; // configuraciones guardadas para crear sesiones
 let plegados = new Set(JSON.parse(localStorage.getItem('plegados') ?? '[]'));
@@ -36,13 +37,15 @@ let ajustes = {}; // ver src-tauri/src/ajustes.rs
 /* ---------- Lista ---------- */
 
 async function recargar() {
-  const [nuevas, nombres, modelos] = await Promise.all([invoke('listar_sesiones'), invoke('listar_grupos'), invoke('listar_plantillas')]);
+  const [nuevas, nombres, modelos, usadas] = await Promise.all(['sesiones', 'grupos', 'plantillas', 'recientes'].map((x) => invoke(`listar_${x}`)));
   // Redibujar sin cambios perderia un clic en curso: al pulsar en la app desde otra
   // ventana, esta recibe el foco (y recarga) entre que el boton baja y sube.
   const iguales = JSON.stringify([nuevas, nombres]) === JSON.stringify([sesiones, grupos]);
   sesiones = nuevas;
   grupos = nombres;
   plantillas = modelos;
+  recientes = usadas;
+  pintarReabrir();
   if (!iguales || !$('lista').children.length) pintar();
   if (!iguales) medir();
 }
@@ -81,7 +84,7 @@ function pintar() {
   const foco = document.activeElement?.closest('.fila')?.dataset.id;
   const enMenu = document.activeElement?.classList.contains('mas');
   const filtro = sinTildes($('buscar').value.trim());
-  const visibles = sesiones.filter((s) => sinTildes(s.nombre).includes(filtro));
+  const visibles = sesiones.filter((s) => sinTildes(`${s.nombre}\n${s.nota}`).includes(filtro));
 
   const porGrupo = Map.groupBy(visibles, (s) => s.grupo);
   // Las temporales no tienen grupo (0) y van al final.
@@ -95,6 +98,7 @@ function pintar() {
   if (foco) (fila(foco)?.querySelector(enMenu ? '.mas' : '.abrir') ?? $('buscar')).focus();
   pintarMosaico();
   pintarBandeja();
+  pintarReabrir();
 }
 
 const nombreGrupo = (g) => (g ? grupos[g - 1] || t('grupo', g) : t('temporal'));
@@ -157,6 +161,11 @@ function crearFila(s) {
   const nombre = nodo('span', 'nombre', s.nombre);
   nombre.title = s.nombre;
   textos.append(nombre, detalle);
+  if (s.nota) {
+    const nota = nodo('span', 'nota-fila', s.nota);
+    nota.title = s.nota;
+    textos.append(nota);
+  }
   abrir.append(ficha, textos);
   abrir.onclick = () => abrirSesion(s, false, enlace);
 
@@ -171,7 +180,87 @@ function crearFila(s) {
     abrirMenu(s, e.button === 2 ? new DOMRect(e.clientX, e.clientY) : mas.getBoundingClientRect());
   };
   li.append(abrir, mas);
+  hacerArrastrable(li, s);
   return li;
+}
+
+/* ---------- Reabrir las ultimas ---------- */
+
+/** Solo se ofrece sin ninguna guardada abierta: con alguna, el usuario ya empezo a trabajar. */
+function pintarReabrir() {
+  $('reabrir').hidden = Boolean(tanda) || !recientes.length || guardadas().some((s) => s.abierta);
+  $('reabrir').textContent = recientes.length === 1
+    ? t('reabrir_una', sesiones.find((s) => s.id === recientes[0])?.nombre)
+    : t('reabrir', recientes.length);
+}
+$('reabrir').onclick = () => abrirTanda(recientes.map((id) => sesiones.find((s) => s.id === id)).filter(Boolean));
+
+/* ---------- Ordenar ---------- */
+
+let arrastrada = null; // sesion que se esta arrastrando
+const quitarMarcas = () => $('lista').querySelectorAll('.delante, .detras, .dentro').forEach((e) => e.classList.remove('delante', 'detras', 'dentro'));
+
+function hacerArrastrable(li, s) {
+  if (s.temporal) return;
+  li.draggable = true;
+  li.ondragstart = (e) => {
+    arrastrada = s;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', s.nombre);
+    li.classList.add('arrastrada');
+  };
+  li.ondragend = () => {
+    arrastrada = null;
+    li.classList.remove('arrastrada');
+    quitarMarcas();
+  };
+}
+
+/** Donde caeria la sesion: junto a otra, o al final del grupo si se suelta en su cabecera. */
+function destino(e) {
+  const li = e.target.closest('.fila, .grupo');
+  if (!arrastrada || !li) return null;
+  if (li.classList.contains('grupo')) {
+    const grupo = Number(li.dataset.grupo);
+    return grupo ? { li, marca: 'dentro', grupo, antes: null } : null;
+  }
+  const s = sesiones.find((x) => x.id === li.dataset.id);
+  if (!s || s.temporal) return null;
+  const r = li.getBoundingClientRect();
+  if (e.clientY < r.top + r.height / 2) return { li, marca: 'delante', grupo: s.grupo, antes: s.id };
+  const resto = delGrupo(s.grupo).filter((x) => x.id !== arrastrada.id || x.id === s.id);
+  return { li, marca: 'detras', grupo: s.grupo, antes: resto[resto.indexOf(s) + 1]?.id ?? null };
+}
+$('lista').ondragover = (e) => {
+  quitarMarcas();
+  const d = destino(e);
+  if (!d) return;
+  e.preventDefault();
+  d.li.classList.add(d.marca);
+};
+$('lista').ondragleave = (e) => $('lista').contains(e.relatedTarget) || quitarMarcas();
+$('lista').ondrop = (e) => {
+  const d = destino(e);
+  if (!d) return;
+  e.preventDefault();
+  if (d.li.dataset.id !== arrastrada.id) moverSesion(arrastrada, d.grupo, d.antes);
+};
+const moverSesion = (s, grupo, antes) => hacer(() => invoke('mover_sesion', { id: s.id, grupo, antes }));
+
+/** Alt+flecha: un puesto arriba o abajo; en el extremo, pasa al grupo vecino. */
+async function moverConTeclado(id, paso) {
+  const s = sesiones.find((x) => x.id === id);
+  if (!s || s.temporal) return;
+  const suyas = delGrupo(s.grupo), i = suyas.indexOf(s) + paso;
+  if (suyas[i]) {
+    await moverSesion(s, s.grupo, paso < 0 ? suyas[i].id : (suyas[i + 1]?.id ?? null));
+  } else {
+    const usados = [...new Set(guardadas().map((x) => x.grupo))];
+    const vecino = usados[usados.indexOf(s.grupo) + paso];
+    if (!vecino) return;
+    await moverSesion(s, vecino, paso < 0 ? null : delGrupo(vecino)[0].id);
+  }
+  fila(id)?.querySelector('.abrir').focus();
 }
 
 /* ---------- Mosaico ---------- */
@@ -387,6 +476,7 @@ async function abrirTanda(lista, pagina = null) {
 
 function pintarTanda() {
   $('tanda').hidden = !tanda;
+  pintarReabrir();
   if (tanda) $('tanda').querySelector('span').textContent = t('abriendo_tanda', `${Math.min(tanda.hechas + 1, tanda.total)}/${tanda.total}`);
 }
 $('tanda').querySelector('button').onclick = () => tanda && (tanda.parar = true);
@@ -732,6 +822,7 @@ function abrirFormulario(s = null) {
   if (s) $('con-plantilla').hidden = true;
   $('nombre').value = s?.nombre ?? '';
   $('url').value = s?.url_inicial ?? '';
+  $('nota').value = s?.nota ?? '';
   $('error-formulario').textContent = '';
   $('formulario').showModal();
   $('nombre').select();
@@ -746,6 +837,7 @@ $('formulario').querySelector('form').onsubmit = async (e) => {
     navegador: marcado('navegador'),
     url_inicial: $('url').value,
     grupo: Number($('grupo').value) || null,
+    nota: $('nota').value,
   };
   $('guardar').disabled = true;
   try {
@@ -948,6 +1040,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (e.shiftKey) abrirTemporal(enlace);
     else nuevaSesion();
+  } else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    const id = document.activeElement.closest('.fila')?.dataset.id;
+    if (id) moverConTeclado(id, e.key === 'ArrowDown' ? 1 : -1);
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const i = botones.indexOf(document.activeElement);

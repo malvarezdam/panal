@@ -24,6 +24,7 @@
       <button id="nueva" class="principal" data-t="nueva" data-t-title="nueva_ayuda"></button>
     </header>
     <main>
+      <button id="reabrir" hidden></button>
       <ul id="lista" data-t-aria-label="sesiones"></ul>
       <p id="vacio" class="vacio" hidden></p>
     </main>
@@ -87,7 +88,7 @@
       </div>
       <label for="url-varias"><span data-t="pagina"></span> <span class="nota" data-t="opcional"></span></label>
       <input id="url-varias" inputmode="url" autocomplete="off" spellcheck="false" placeholder="mail.google.com">
-      <div id="solo-nuevas">
+      <div id="solo-nuevas" class="dos">
         <div>
           <label for="nombre-varias" data-t="nombre"></label>
           <input id="nombre-varias" maxlength="55" autocomplete="off">
@@ -126,10 +127,18 @@
         <label for="plantilla" data-t="plantilla"></label>
         <select id="plantilla"></select>
       </div>
-      <label for="nombre" data-t="nombre"></label>
-      <input id="nombre" name="nombre" maxlength="60" autocomplete="off" data-t-placeholder="nombre_ejemplo">
-      <label for="grupo" data-t="grupo_campo"></label>
-      <select id="grupo"></select>
+      <div class="dos">
+        <div>
+          <label for="nombre" data-t="nombre"></label>
+          <input id="nombre" name="nombre" maxlength="60" autocomplete="off" data-t-placeholder="nombre_ejemplo">
+        </div>
+        <div>
+          <label for="grupo" data-t="grupo_campo"></label>
+          <select id="grupo"></select>
+        </div>
+      </div>
+      <label for="nota"><span data-t="nota"></span> <span class="nota" data-t="opcional"></span></label>
+      <input id="nota" maxlength="120" autocomplete="off" data-t-placeholder="nota_ejemplo">
       <fieldset>
         <legend data-t="color"></legend>
         <div id="colores"></div>

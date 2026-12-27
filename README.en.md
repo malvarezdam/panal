@@ -7,7 +7,7 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 ## Install
 
 1. You need Windows 10 or 11 and at least one of these browsers: Brave, Chrome or Edge.
-2. Run `MultiSesion-Net_1.3.0_x64-setup.exe`. It doesn't ask for administrator rights.
+2. Run `MultiSesion-Net_1.4.0_x64-setup.exe`. It doesn't ask for administrator rights.
 3. The installer isn't signed, so Windows may show “Windows protected your PC”. If you trust whoever gave it to you, select **More info** and then **Run anyway**.
 
 ## Use
@@ -21,7 +21,9 @@ Windows app for keeping several accounts open at once. Each session is a real Br
 | Open many at once | **Several**: choose how many, on which page, and whether they are new or saved |
 | Reuse a page, browser and color for new sessions | **⋯** menu > **Save as template…**, then pick it in **New** or **Several**. Accounts are not copied |
 | Open, close, rename or delete a group | The group's **⋯** menu |
-| Move a session to another group | **⋯** menu > **Edit** |
+| Pick up where I left off | **Reopen the … from last time**, above the list. It remembers sessions that were open together for at least a minute |
+| Sort the list or move a session to another group | Drag it, or use `Alt+↑` and `Alt+↓`. For an empty group, **⋯** menu > **Edit** |
+| Write down which account a session has | **⋯** menu > **Edit** > **Note**. You can also search by it. Don't write passwords: it is saved unencrypted |
 | See them all at once | **Show as grid**. With many, you see thumbnails: select one to use it |
 | See only one group in the grid | The drop-down list at the bottom left |
 | Free up space | **⋯** menu > **Clear cache**. You stay signed in |
