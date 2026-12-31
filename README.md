@@ -95,7 +95,7 @@ Requiere Rust y `cargo install tauri-cli`. Las pruebas usan Node 22 o posterior.
 
 ```powershell
 cargo tauri dev                                      # abrir en desarrollo
-cargo tauri build                                    # crear el instalador
+cargo tauri build                                    # crear el instalador en la carpeta principal
 cargo test --manifest-path src-tauri/Cargo.toml      # pruebas internas
 ```
 

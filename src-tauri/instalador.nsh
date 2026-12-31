@@ -1,5 +1,10 @@
-﻿; Una instalacion silenciosa no guarda el idioma y el desinstalador lo preguntaria.
+﻿; Al compilar, deja una copia del instalador en la carpeta principal del proyecto.
+; La orden va dentro de la macro porque VERSION aun no existe al leer este archivo.
+!define RAIZ_PROYECTO "${__FILEDIR__}\.."
+
+; Una instalacion silenciosa no guarda el idioma y el desinstalador lo preguntaria.
 !macro NSIS_HOOK_POSTINSTALL
+  !finalize 'copy /Y "%1" "${RAIZ_PROYECTO}\${PRODUCTNAME}_${VERSION}_${ARCH}-setup.exe"' = 0
   WriteRegStr HKCU "${MANUPRODUCTKEY}" "Installer Language" $LANGUAGE
 !macroend
 
